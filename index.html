@@ -23,7 +23,7 @@
   button { font: inherit; cursor: pointer; border-radius: 12px; border: 2px solid transparent; }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #f29f05; outline-offset: 2px; }
   .primary { background: #1766c2; color: #fff; padding: 12px 32px; font-size: 1.2rem; }
-  input[type=text] {
+  input[type=text], input[type=password] {
     font: inherit; font-size: 1.3rem; padding: 10px 14px; border: 2px solid #b8cbe0;
     border-radius: 12px; width: 100%; max-width: 320px; text-align: center;
   }
@@ -99,10 +99,11 @@
   .facts li { margin: 0; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: .95rem; }
   .step { display: block; width: 100%; padding: 0; margin-bottom: 12px; font-size: 1.2rem; font-weight: 700; text-align: center; }
   .step b { display: inline-block; width: 30px; height: 30px; line-height: 30px; margin-right: 8px; border-radius: 50%; background: #f29f05; color: #231500; font-size: 1rem; }
-  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .card { --accent: #1766c2; --tint: #eaf4ff; position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px 12px; border: 3px solid #d5e0ec; border-radius: 16px; cursor: pointer; transition: transform .15s; }
   .card.c2 { --accent: #1e7a37; --tint: #e6f7ea; }
   .card.c3 { --accent: #6a43c7; --tint: #f1ebff; }
+  .card.c4 { --accent: #b8430f; --tint: #fff0e8; }
   .card:hover { transform: translateY(-4px); }
   .card input { position: absolute; opacity: 0; }
   .card svg { width: 44px; height: 44px; color: var(--accent); }
@@ -116,7 +117,7 @@
   .board { position: relative; width: 260px; height: 260px; margin: 0 auto; border: 3px solid #1766c2; border-radius: 12px; background: #fffdf5; touch-action: none; user-select: none; }
   .board > * { position: absolute; top: 0; left: 0; width: 260px; height: 260px; }
   #pad { cursor: crosshair; touch-action: none; }
-  .filled { animation: appear .3s; }
+  .filled, .hint { animation: appear .3s; }
   @keyframes appear { from { opacity: 0; } }
   #writing p { margin: 8px 0; line-height: 1.5; }
   .panel { border: 2px solid #d5e0ec; border-radius: 16px; padding: 14px; margin: 16px 0; }
@@ -221,6 +222,13 @@
             <span>看句子，寫出部首</span>
             <small>需要上網</small>
           </label>
+          <label class="card c4">
+            <input type="radio" name="mode" value="strict">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/></svg>
+            <strong>第三級：筆順挑戰</strong>
+            <span>按正確筆順寫出部首</span>
+            <small>需要上網</small>
+          </label>
         </div>
       </fieldset>
       <div class="row">
@@ -233,7 +241,25 @@
       <p id="recordNotice" hidden>完成遊戲後，你的姓名及作答結果會傳送給老師。</p>
       <button type="submit" class="primary start-button">開始遊戲</button>
     </form>
-    <div class="row"><button type="button" id="openTeacher" class="secondary">老師專區：自訂詞語</button></div>
+    <div class="row"><button type="button" id="openTeacher" class="secondary">老師專區（需要密碼）</button></div>
+  </section>
+
+  <section id="lock" class="center" hidden>
+    <h2>老師專區</h2>
+    <form id="lockForm">
+      <p id="lockHelp"></p>
+      <div class="row"><label for="password" id="passwordLabel"></label></div>
+      <div class="row"><input type="password" id="password" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>
+      <div id="confirmRow">
+        <div class="row"><label for="password2">再輸入一次密碼</label></div>
+        <div class="row"><input type="password" id="password2" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      </div>
+      <p id="lockMessage" class="note" role="status"></p>
+      <div class="actions">
+        <button type="submit" id="unlock" class="primary">進入</button>
+        <button type="button" id="cancelLock" class="secondary">返回主頁</button>
+      </div>
+    </form>
   </section>
 
   <section id="teacher" hidden>
@@ -351,6 +377,7 @@
       <button type="button" id="copyLink" class="secondary">複製連結</button>
     </div>
     <div class="actions">
+      <button type="button" id="changePassword" class="secondary">更改密碼</button>
       <button type="button" id="resetList" class="secondary">恢復預設詞語</button>
       <button type="button" id="closeTeacher" class="secondary">返回主頁</button>
     </div>
@@ -424,7 +451,7 @@
       <h2>需要溫習的題目</h2>
       <ol id="wrongList"></ol>
     </div>
-    <div class="row center"><button type="button" id="nextLevel" class="primary" hidden>進入第二級：默寫</button></div>
+    <div class="row center"><button type="button" id="nextLevel" class="primary" hidden>進入下一級</button></div>
     <div class="row center"><button type="button" id="restart" class="primary">再玩一次</button></div>
   </section>
 </main>
@@ -486,7 +513,8 @@ let mode = "choice", attempt = 0;
 let pen = null; // 目前書寫中的題目狀態
 let answerLog = [], startedAt = 0, sending = false;
 
-const MODE_NAMES = { choice: "選擇模式", trace: "第一級：描紅", write: "第二級：默寫" };
+const MODE_NAMES = { choice: "選擇模式", trace: "第一級：描紅", write: "第二級：默寫", strict: "第三級：筆順挑戰" };
+const NEXT_LEVEL = { trace: "write", write: "strict" };
 const PENDING_KEY = "xingjinzi-pending";
 let pending = [];
 try { pending = JSON.parse(localStorage.getItem(PENDING_KEY)) || []; } catch (error) { pending = []; }
@@ -588,10 +616,14 @@ async function fetchChar(ch) {
 
 // 原始資料中「螞」的第 6 筆和第 13 筆次序對調了：
 // 虫部的點排在第 13 筆，馬字底的第一點排在第 6 筆，這裏換回正確位置
+// 「情」按老師指定的筆順，第 2、3 筆對調
+const STROKE_SWAPS = { "螞": [5, 12], "情": [1, 2] };
 async function loadChar(ch) {
   const data = await fetchChar(ch);
-  if (ch !== "螞" || data.fixed) return data;
-  for (const list of [data.strokes, data.medians]) [list[5], list[12]] = [list[12], list[5]];
+  const swap = STROKE_SWAPS[ch];
+  if (!swap || data.fixed) return data;
+  const [a, b] = swap;
+  for (const list of [data.strokes, data.medians]) [list[a], list[b]] = [list[b], list[a]];
   data.fixed = true;
   return data;
 }
@@ -635,28 +667,71 @@ function resample(points, n = 16) {
   });
 }
 
-// 兩條線的平均距離；正向和反向取較小值，因此下筆方向不影響結果
-function strokeDistance(a, b) {
+// 兩條線按下筆方向比較的平均距離
+function forwardDistance(a, b) {
   const p = resample(a), q = resample(b);
-  const mean = other => p.reduce((sum, point, i) => sum + Math.hypot(point[0] - other[i][0], point[1] - other[i][1]), 0) / p.length;
-  return Math.min(mean(q), mean(q.slice().reverse()));
+  return p.reduce((sum, point, i) => sum + Math.hypot(point[0] - q[i][0], point[1] - q[i][1]), 0) / p.length;
 }
 
-// 顯示與學生筆畫最相近而尚未出現的筆畫，次序不限
-function acceptStroke(points) {
-  const state = pen;
-  const best = state.remaining.reduce((a, b) =>
-    strokeDistance(points, state.data.medians[b]) < strokeDistance(points, state.data.medians[a]) ? b : a);
-  state.remaining.splice(state.remaining.indexOf(best), 1);
-  const path = svgElement("path", { d: state.data.strokes[best], fill: "#1766c2", class: "filled" });
-  path.dataset.stroke = best;
+// 正向和反向取較小值，因此下筆方向不影響結果
+const strokeDistance = (a, b) => Math.min(forwardDistance(a, b), forwardDistance(a, b.slice().reverse()));
+
+const lineLength = points => points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - points[i][0], p[1] - points[i][1]), 0);
+
+// 第三級：必須是下一筆，且位置、長度及方向正確（距離單位：整個字為 1024）
+function matchesNext(points, data, remaining) {
+  const wanted = data.medians[remaining[0]];
+  const distance = forwardDistance(points, wanted);
+  const ratio = lineLength(points) / lineLength(wanted);
+  const heading = line => [line[line.length - 1][0] - line[0][0], line[line.length - 1][1] - line[0][1]];
+  const [x1, y1] = heading(points), [x2, y2] = heading(wanted);
+  const nearest = Math.min(...remaining.map(i => strokeDistance(points, data.medians[i])));
+  return distance < 130 && ratio > 0.5 && ratio < 1.8 && x1 * x2 + y1 * y2 > 0 && distance <= nearest + 25;
+}
+
+// 錯筆不多於此數目才算答對；同一筆錯 3 次會閃示提示
+const ALLOWED_MISTAKES = 2;
+
+function addStroke(state, i) {
+  const path = svgElement("path", { d: state.data.strokes[i], fill: "#1766c2", class: "filled" });
+  path.dataset.stroke = i;
   state.filled.append(path);
+  state.remaining.splice(state.remaining.indexOf(i), 1);
+}
+
+// 第一、二級顯示最相近的筆畫，次序不限；第三級只接受正確的下一筆
+function acceptStroke(points) {
+  const state = pen, strict = mode === "strict";
+  let chosen = state.remaining[0];
+  if (strict) {
+    if (!matchesNext(points, state.data, state.remaining)) {
+      state.mistakes++;
+      state.misses++;
+      $("writeStatus").textContent = `筆畫或筆順不正確，再試一次。（錯筆：${state.mistakes}）`;
+      playNotes([220], "sine");
+      if (state.misses >= 3) {
+        const hint = svgElement("path", { d: state.data.strokes[chosen], fill: "#f29f05", class: "hint" });
+        state.filled.append(hint);
+        setTimeout(() => hint.remove(), 1200);
+      }
+      return;
+    }
+    state.misses = 0;
+  } else {
+    chosen = state.remaining.reduce((a, b) =>
+      strokeDistance(points, state.data.medians[b]) < strokeDistance(points, state.data.medians[a]) ? b : a);
+  }
+  addStroke(state, chosen);
   const left = state.remaining.length;
   $("writeStatus").textContent = left ? `很好！還有 ${left} 筆。` : "完成！";
   if (left) return;
   pen = null;
-  const mine = attempt;
-  setTimeout(() => { if (mine === attempt) answer(true); }, 600);
+  const mine = attempt, n = state.mistakes;
+  setTimeout(() => {
+    if (mine !== attempt) return;
+    if (strict) answer(n <= ALLOWED_MISTAKES, `錯筆 ${n} 次`);
+    else answer(true);
+  }, 600);
 }
 
 // 手寫輸入（手指、觸控筆或滑鼠）
@@ -730,7 +805,7 @@ async function setupWriting() {
   }
   const filled = svgElement("g", { transform: CHAR_TRANSFORM });
   $("pad").append(filled);
-  pen = { data, remaining: target.slice(), filled };
+  pen = { data, remaining: target.slice(), filled, mistakes: 0, misses: 0 };
 }
 
 // 作答後在方格顯示完整的字，部首以綠色標示
@@ -812,7 +887,7 @@ function mixedQuestions() {
 }
 
 function show(id) {
-  for (const s of ["start", "teacher", "game", "end"]) $(s).hidden = s !== id;
+  for (const s of ["start", "lock", "teacher", "game", "end"]) $(s).hidden = s !== id;
   window.scrollTo(0, 0);
 }
 
@@ -879,6 +954,7 @@ function renderQuestion() {
   $("instruction").textContent =
     mode === "trace" ? "第一級：認識詞語，沿着淺色筆畫描紅。" :
     mode === "write" ? `第二級：${given}已提供，請根據句子默寫欠缺部分。` :
+    mode === "strict" ? `第三級：按正確筆順默寫欠缺部分。錯筆不多於 ${ALLOWED_MISTAKES} 次才算答對。` :
     "請選擇正確字放於(　　)內，成為完整句子。";
   if (writing) setupWriting();
 
@@ -961,7 +1037,8 @@ function finish() {
   $("finalPoints").textContent = "總分：" + points;
   $("finalStreak").textContent = "最高連勝：" + bestStreak;
   $("rank").textContent = "稱號：" + ["見習探險員", "文字探險家", "識字高手", "形近字大師"][stars];
-  $("nextLevel").hidden = mode !== "trace";
+  $("nextLevel").hidden = !NEXT_LEVEL[mode];
+  if (NEXT_LEVEL[mode]) $("nextLevel").textContent = `進入${MODE_NAMES[NEXT_LEVEL[mode]]}`;
   show("end");
   recordGame();
   playNotes([523, 659, 784, 1047, 784, 1047], "triangle", 0.15);
@@ -996,8 +1073,8 @@ $("giveUp").addEventListener("click", () => answer(false, "未有完成"));
 $("retry").addEventListener("click", setupWriting);
 $("nextLevel").addEventListener("click", () => {
   stopSpeech();
-  mode = "write";
-  document.querySelector("input[value=write]").checked = true;
+  mode = NEXT_LEVEL[mode];
+  document.querySelector(`input[value=${mode}]`).checked = true;
   startGame();
 });
 $("mute").addEventListener("click", () => {
@@ -1504,7 +1581,7 @@ function renderResults() {
     details.append(make("summary", { textContent: wrongAnswers.length ? `查看 ${wrongAnswers.length} 條錯題` : "全部答對" }));
     const list = make("ol", {});
     wrongAnswers.forEach(a => list.append(make("li", {
-      textContent: `${a.word}（正確答案：${a.char}${a.choice ? `；學生答案：${a.choice}` : "；沒有完成"}）`
+      textContent: `${a.word}（正確答案：${a.char}${a.choice ? `；${r.mode.startsWith(MODE_NAMES.choice) ? "學生答案" : "書寫情況"}：${a.choice}` : "；沒有完成"}）`
     })));
     const remove = make("button", { type: "button", className: "secondary rename", textContent: "刪除此紀錄" });
     remove.addEventListener("click", () => {
@@ -1725,7 +1802,7 @@ $("pickShare").addEventListener("click", () => {
   if (list) showShareLink(list.groups, list.title);
 });
 
-$("openTeacher").addEventListener("click", () => {
+function openTeacherArea() {
   showTab("tabPick");
   $("bankSearch").value = "";
   renderLibrary();
@@ -1743,6 +1820,92 @@ $("openTeacher").addEventListener("click", () => {
   $("preview").replaceChildren();
   $("shareBox").hidden = true;
   show("teacher");
+}
+
+// ---------- 老師密碼 ----------
+// 每部裝置第一次進入老師專區時建立密碼，只儲存加密運算結果。
+// 這是網頁內的檢查，可阻止一般學生，但不能阻止懂得使用瀏覽器開發工具的人。
+const LOCK_KEY = "xingjinzi-lock";
+const MIN_PASSWORD = 4;
+let wrongTries = 0, creating = false, teacherLock = null;
+try { teacherLock = JSON.parse(localStorage.getItem(LOCK_KEY)); } catch (error) { teacherLock = null; }
+if (!teacherLock || !teacherLock.salt || !teacherLock.hash) teacherLock = null;
+
+const toHex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+
+async function hashPassword(password, salt) {
+  const saltBytes = Uint8Array.from(salt.match(/../g), h => parseInt(h, 16));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password.normalize("NFC")), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: saltBytes, iterations: 150000 }, key, 256);
+  return toHex(new Uint8Array(bits));
+}
+
+function showLock(create) {
+  creating = create;
+  $("password").value = "";
+  $("password2").value = "";
+  $("lockMessage").textContent = "";
+  $("confirmRow").hidden = !create;
+  $("lockHelp").textContent = create
+    ? "請建立老師密碼。以後在此裝置進入老師專區時需要輸入，請牢記並不要告訴學生。"
+    : "";
+  $("passwordLabel").textContent = create ? `新密碼（最少 ${MIN_PASSWORD} 個字元）` : "請輸入老師密碼";
+  $("unlock").textContent = create ? "建立密碼" : "進入";
+  show("lock");
+  $("password").focus();
+}
+
+// 每次進入都要輸入密碼
+$("openTeacher").addEventListener("click", () => showLock(!teacherLock));
+$("changePassword").addEventListener("click", () => showLock(true));
+$("cancelLock").addEventListener("click", () => {
+  $("password").value = "";
+  $("password2").value = "";
+  show("start");
+});
+$("lockForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if ($("unlock").disabled) return;
+  const password = $("password").value, again = $("password2").value;
+  const say = text => { $("lockMessage").textContent = text; };
+  if (!window.crypto || !crypto.subtle) return say("此開啟方式無法使用密碼，請使用網上版本（https）。");
+  if (creating && password.length < MIN_PASSWORD) return say(`密碼最少要有 ${MIN_PASSWORD} 個字元。`);
+  if (creating && password !== again) return say("兩次輸入的密碼不相同。");
+
+  $("unlock").disabled = true;
+  let ok = false, failed = false;
+  try {
+    if (creating) {
+      const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
+      const lock = { salt, hash: await hashPassword(password, salt) };
+      // 先儲存成功才視為已建立
+      localStorage.setItem(LOCK_KEY, JSON.stringify(lock));
+      teacherLock = lock;
+      ok = true;
+    } else {
+      ok = await hashPassword(password, teacherLock.salt) === teacherLock.hash;
+    }
+  } catch (error) {
+    console.warn("密碼處理失敗", error);
+    failed = true;
+  }
+  $("password").value = "";
+  $("password2").value = "";
+  if (failed) {
+    $("unlock").disabled = false;
+    return say("此瀏覽器未能儲存或核對密碼。如使用私密瀏覽，請改用一般視窗。");
+  }
+  if (ok) {
+    wrongTries = 0;
+    $("unlock").disabled = false;
+    if (!$("lock").hidden) openTeacherArea();
+    return;
+  }
+  wrongTries++;
+  // 連續多次錯誤後需要等候
+  const wait = wrongTries >= 5 ? 30 : 1;
+  say(wait > 1 ? `密碼不正確。請等 ${wait} 秒後再試。` : "密碼不正確。");
+  setTimeout(() => { $("unlock").disabled = false; }, wait * 1000);
 });
 $("closeTeacher").addEventListener("click", () => show("start"));
 $("checkList").addEventListener("click", checkList);
