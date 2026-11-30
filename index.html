@@ -117,6 +117,19 @@
   .board > * { position: absolute; top: 0; left: 0; width: 260px; height: 260px; }
   #pad { cursor: crosshair; }
   #writing p { margin: 8px 0; line-height: 1.5; }
+  .listinfo { background: #e6f7ea; border-radius: 12px; padding: 8px; font-weight: 700; }
+  #teacher label { display: block; margin: 14px 0 6px; font-weight: 700; }
+  #teacher input[type=text] { max-width: none; text-align: left; font-size: 1.1rem; }
+  textarea { width: 100%; font: inherit; font-size: 1rem; padding: 10px; border: 2px solid #b8cbe0; border-radius: 12px; }
+  #teacher .help li { margin-bottom: 4px; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 16px 0; }
+  #teacher .filebutton { display: inline-block; margin: 0; font-weight: 400; background: #fff; border: 2px solid #b8cbe0; border-radius: 12px; padding: 8px 18px; cursor: pointer; }
+  .filebutton input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .filebutton:focus-within { outline: 3px solid #f29f05; }
+  .error { color: #8e1c1c; }
+  .item { border-top: 1px solid #d5e0ec; padding: 8px 0; line-height: 1.5; }
+  .item button { font-size: 1.3rem; margin-right: 4px; min-width: 44px; background: #f3f8ff; border-color: #b8cbe0; color: inherit; }
+  .item button[aria-pressed=true] { background: #1766c2; border-color: #1766c2; color: #fff; }
   .secondary { background: #fff; border-color: #b8cbe0; padding: 8px 18px; color: #1d2b3a; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before { animation: none !important; transition: none !important; }
@@ -136,8 +149,9 @@
       <div class="tiles" aria-hidden="true"><span>晴</span><span>情</span><span>請</span><span>蜻</span></div>
       <h1>形近字尋寶大冒險</h1>
       <p>認清形近字，一步步走向寶箱！</p>
-      <ul class="facts"><li>32 題挑戰</li><li>隨機出題</li><li>連勝加分</li></ul>
+      <ul class="facts"><li id="factCount">32 題挑戰</li><li>隨機出題</li><li>連勝加分</li></ul>
     </div>
+    <p id="listInfo" class="listinfo" hidden></p>
     <form id="nameForm">
       <div class="step"><label for="name"><b>1</b>請輸入你的姓名</label></div>
       <input type="text" id="name" maxlength="20" autocomplete="off" placeholder="姓名" required>
@@ -179,6 +193,39 @@
       <p id="recordNotice" hidden>完成遊戲後，你的姓名及作答結果會傳送給老師。</p>
       <button type="submit" class="primary start-button">開始遊戲</button>
     </form>
+    <div class="row"><button type="button" id="openTeacher" class="secondary">老師專區：自訂詞語</button></div>
+  </section>
+
+  <section id="teacher" hidden>
+    <h2>老師專區：自訂詞語</h2>
+    <ul class="help">
+      <li>每行一個詞語：<b>詞語：句子</b>（也可由試算表貼上兩欄）。</li>
+      <li>用「第一組」等標題或空行分組。每組 2 至 6 個形近字，選擇模式以同組的字作選項。</li>
+      <li>目標字預設為詞語第一個字；其他位置請寫成 邀【請】，或按「檢查詞語」後點選。</li>
+    </ul>
+    <label for="listTitle">詞語表名稱</label>
+    <input type="text" id="listTitle" maxlength="30">
+    <label for="listText">詞語內容</label>
+    <textarea id="listText" rows="12" spellcheck="false" placeholder="第一組&#10;披肩：媽媽在旗袍外搭了一件優雅的蕾絲披肩。&#10;波浪：微風吹過湖面，泛起波浪。"></textarea>
+    <div class="actions">
+      <label class="secondary filebutton">匯入文字檔<input type="file" id="listFile" accept=".txt,.csv,.tsv,text/plain"></label>
+      <button type="button" id="checkList" class="secondary">檢查詞語</button>
+    </div>
+    <div id="listMessage" role="status"></div>
+    <div id="preview"></div>
+    <div class="actions">
+      <button type="button" id="saveList" class="primary">儲存到此裝置</button>
+      <button type="button" id="shareList" class="primary">製作學生連結</button>
+    </div>
+    <div id="shareBox" hidden>
+      <label for="shareLink">把此連結傳給學生</label>
+      <textarea id="shareLink" rows="3" readonly></textarea>
+      <button type="button" id="copyLink" class="secondary">複製連結</button>
+    </div>
+    <div class="actions">
+      <button type="button" id="resetList" class="secondary">恢復預設詞語</button>
+      <button type="button" id="closeTeacher" class="secondary">返回主頁</button>
+    </div>
   </section>
 
   <section id="game" hidden>
@@ -296,9 +343,11 @@ const GROUPS = [
    ["氧","氧氣","高山上空氣稀薄，登山客通常需要攜帶氧氣瓶以備不時之需。"]]
 ];
 
-const QUESTIONS = GROUPS.flatMap((group, g) =>
+const toQuestions = groups => groups.flatMap((group, g) =>
   group.map(([answer, word, sentence]) => ({ g, answer, word, sentence, options: group.map(x => x[0]) }))
 );
+let QUESTIONS = toQuestions(GROUPS);
+let listTitle = ""; // 空白代表預設詞語
 const PRAISE = ["答對了！你真棒！", "答對了！非常好！", "答對了！觀察力真強！", "答對了！繼續努力！", "答對了！太厲害了！"];
 
 const $ = id => document.getElementById(id);
@@ -349,7 +398,7 @@ function recordGame() {
   if (!RECORD_URL) return;
   pending.push({
     id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10),
-    name: playerName, mode: MODE_NAMES[mode], score, total: queue.length, points, bestStreak,
+    name: playerName, mode: MODE_NAMES[mode] + (listTitle ? `（${listTitle}）` : ""), score, total: queue.length, points, bestStreak,
     seconds: Math.round((Date.now() - startedAt) / 1000),
     answers: answerLog
   });
@@ -419,12 +468,17 @@ function clearWriter() {
   $("pad").replaceChildren();
 }
 
+// 學生需要書寫的筆畫：部首；沒有部首資料時寫整個字
+function targetStrokes(data) {
+  return data.radStrokes && data.radStrokes.length ? data.radStrokes : data.strokes.map((_, i) => i);
+}
+
 async function setupWriting() {
   clearWriter();
   const mine = attempt, q = queue[index], tracing = mode === "trace";
-  const part = PART_NAMES[q.answer] || "左邊";
-  const [radical, meaning] = RADICALS[q.answer];
-  $("wordInfo").textContent = tracing ? `詞語：${q.word}　「${q.answer}」屬${radical}，${meaning}。` : "";
+  const info = RADICALS[q.answer];
+  const part = PART_NAMES[q.answer] || (info ? "左邊" : "部首");
+  $("wordInfo").textContent = tracing ? `詞語：${q.word}` + (info ? `　「${q.answer}」屬${info[0]}，${info[1]}。` : "") : "";
   drawGuide(null);
   $("retry").hidden = true;
   $("giveUp").hidden = tracing;
@@ -434,22 +488,23 @@ async function setupWriting() {
     data = await loadChar(q.answer);
   } catch (error) {
     if (mine !== attempt) return;
-    $("writeStatus").textContent = "字形資料未能載入，請檢查網絡。";
+    $("writeStatus").textContent = "字形資料未能載入，請檢查網絡，或按「看答案」跳過此題。";
     $("retry").hidden = false;
+    $("giveUp").hidden = false;
     return;
   }
   if (mine !== attempt) return;
-  // 資料中的部首筆畫排在最前，正是學生需要書寫的部分
-  const count = data.radStrokes.length;
-  drawGuide(data, i => i >= count ? "#1d2b3a" : null);
+  const target = targetStrokes(data), count = target.length;
+  drawGuide(data, i => target.includes(i) ? null : "#1d2b3a");
+  const label = count === data.strokes.length ? "整個字" : `${part}部分`;
   $("writeStatus").textContent = tracing
-    ? `請沿着淺色筆畫描寫${part}部分（${count} 筆）。`
-    : `請在方格內寫出${part}部分（${count} 筆）。`;
+    ? `請沿着淺色筆畫描寫${label}（${count} 筆）。`
+    : `請在方格內寫出${label}（${count} 筆）。`;
   writer = HanziWriter.create("pad", q.answer, {
     width: 260, height: 260, padding: 14,
     showCharacter: false, showOutline: tracing, outlineColor: "#c9d3df",
     strokeColor: "#1766c2", drawingColor: "#f29f05", drawingWidth: 18,
-    charDataLoader: (ch, done) => done({ strokes: data.strokes.slice(0, count), medians: data.medians.slice(0, count) })
+    charDataLoader: (ch, done) => done({ strokes: target.map(i => data.strokes[i]), medians: target.map(i => data.medians[i]) })
   });
   writer.quiz({
     // 學生畫任何一筆，都會自動補上下一個正確筆畫
@@ -468,7 +523,7 @@ async function setupWriting() {
 function revealCharacter() {
   const data = dataCache.get(queue[index].answer);
   clearWriter();
-  if (data) drawGuide(data, i => i < data.radStrokes.length ? "#1e8a3b" : "#1d2b3a");
+  if (data) drawGuide(data, i => targetStrokes(data).includes(i) ? "#1e8a3b" : "#1d2b3a");
   $("writeStatus").textContent = "";
   $("retry").hidden = true;
   $("giveUp").hidden = true;
@@ -536,14 +591,14 @@ function shuffle(list) {
 
 // 打亂題目次序，並避免同一組的題目連續出現
 function mixedQuestions() {
-  let list;
-  do { list = shuffle(QUESTIONS); }
-  while (list.some((q, i) => i > 0 && q.g === list[i - 1].g));
+  let list, tries = 0;
+  do { list = shuffle(QUESTIONS); tries++; }
+  while (tries < 500 && list.some((q, i) => i > 0 && q.g === list[i - 1].g));
   return list;
 }
 
 function show(id) {
-  for (const s of ["start", "game", "end"]) $(s).hidden = s !== id;
+  for (const s of ["start", "teacher", "game", "end"]) $(s).hidden = s !== id;
   window.scrollTo(0, 0);
 }
 
@@ -606,7 +661,7 @@ function renderQuestion() {
   const writing = mode !== "choice";
   $("choices").hidden = writing;
   $("writing").hidden = !writing;
-  const given = PART_NAMES[q.answer] ? "部分字形" : "右邊部分";
+  const given = RADICALS[q.answer] && !PART_NAMES[q.answer] ? "右邊部分" : "部分字形";
   $("instruction").textContent =
     mode === "trace" ? "第一級：認識詞語，沿着淺色筆畫描紅。" :
     mode === "write" ? `第二級：${given}已提供，請根據句子默寫欠缺部分。` :
@@ -675,8 +730,8 @@ function finish() {
   $("finalScore").textContent = `${score} / ${total}`;
   $("endMessage").textContent =
     score === total ? "全部答對，太出色了！" :
-    score >= 24 ? "表現很好，繼續努力！" :
-    score >= 16 ? "做得不錯，再練習一下會更好！" :
+    score >= total * 0.75 ? "表現很好，繼續努力！" :
+    score >= total * 0.5 ? "做得不錯，再練習一下會更好！" :
     "不要氣餒，溫習後再試一次！";
   $("review").hidden = wrong.length === 0;
   $("wrongList").replaceChildren(...wrong.map(({ q, choice }) => {
@@ -684,7 +739,7 @@ function finish() {
     li.textContent = `${q.sentence}（正確答案：${q.answer}；${mode === "choice" ? "你的答案" : "書寫情況"}：${choice}）`;
     return li;
   }));
-  const stars = score >= 28 ? 3 : score >= 20 ? 2 : score >= 10 ? 1 : 0;
+  const stars = score >= total * 0.875 ? 3 : score >= total * 0.625 ? 2 : score >= total * 0.3 ? 1 : 0;
   const starPath = '<path d="M12 2l3 6.5 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.100l1.400-7L2 9.300l7-.8z"/>';
   $("stars").innerHTML = [0, 1, 2].map(i =>
     `<svg viewBox="0 0 24 24" class="${i < stars ? "on" : ""}">${starPath}</svg>`).join("");
@@ -704,6 +759,7 @@ function startGame() {
   index = 0; score = 0; wrong = [];
   points = 0; streak = 0; bestStreak = 0;
   answerLog = []; startedAt = Date.now();
+  $("progress").setAttribute("aria-valuemax", queue.length);
   $("sendStatus").textContent = "";
   show("game");
   renderQuestion();
@@ -750,6 +806,200 @@ $("restart").addEventListener("click", () => {
   show("start");
   $("name").focus();
 });
+// ---------- 自訂詞語 ----------
+const LIST_KEY = "xingjinzi-list";
+const PUBLIC_URL = "https://hansel12092.github.io/xingjinzi-game/";
+
+// 把文字轉為詞語組別，並列出錯誤
+function parseList(text) {
+  const groups = [], errors = [];
+  let group = [];
+  const close = () => { if (group.length) groups.push(group); group = []; };
+  text.split(/\r?\n/).forEach((raw, n) => {
+    const line = raw.replace(/^\uFEFF/, "").trim().replace(/^(?:[•·●‧\-*]|\d+[.、)）])\s*/, "");
+    if (!line || /^第[一二三四五六七八九十百\d]+組/.test(line)) return close();
+    const match = line.match(/^([^：:\t,]+)[：:\t,](.+)$/);
+    if (!match) return errors.push(`第 ${n + 1} 行：格式應為「詞語：句子」。`);
+    const marked = match[1].match(/【(.+?)】/);
+    const word = match[1].replace(/[【】\s"]/g, "");
+    const target = marked ? marked[1].trim() : Array.from(word)[0];
+    const sentence = match[2].trim().replace(/^"|"$/g, "");
+    if (!target || Array.from(target).length !== 1) return errors.push(`第 ${n + 1} 行：目標字只可以是一個字。`);
+    if (!sentence.includes(target)) return errors.push(`第 ${n + 1} 行：句子中找不到目標字「${target}」。`);
+    group.push([target, word, sentence]);
+  });
+  close();
+  groups.forEach((g, i) => {
+    if (g.length < 2 || g.length > 6) errors.push(`第 ${i + 1} 組有 ${g.length} 個詞語，每組需要 2 至 6 個。`);
+    if (new Set(g.map(x => x[0])).size !== g.length) errors.push(`第 ${i + 1} 組有重複的目標字。`);
+  });
+  const total = groups.reduce((sum, g) => sum + g.length, 0);
+  if (!total && !errors.length) errors.push("請先輸入詞語。");
+  if (total > 100) errors.push("詞語總數不可多於 100 個。");
+  return { groups, errors, total };
+}
+
+function formatList(groups) {
+  return groups.map((g, i) => `第${i + 1}組\n` + g.map(([target, word, sentence]) => {
+    const marked = word.startsWith(target) ? word : word.replace(target, `【${target}】`);
+    return `${marked}：${sentence}`;
+  }).join("\n")).join("\n\n");
+}
+
+function useList(groups, title) {
+  QUESTIONS = toQuestions(groups);
+  listTitle = title;
+  $("factCount").textContent = `${QUESTIONS.length} 題挑戰`;
+  $("listInfo").hidden = !title;
+  $("listInfo").textContent = `目前詞語表：${title}（${QUESTIONS.length} 題）`;
+}
+
+// 檢查老師輸入的內容；有錯誤時傳回 null
+function checkList() {
+  const result = parseList($("listText").value);
+  const message = $("listMessage");
+  $("preview").replaceChildren();
+  $("shareBox").hidden = true;
+  if (result.errors.length) {
+    message.className = "error";
+    message.replaceChildren(...result.errors.slice(0, 10).map(e => Object.assign(document.createElement("p"), { textContent: e })));
+    return null;
+  }
+  message.className = "";
+  message.textContent = `檢查通過：${result.groups.length} 組，共 ${result.total} 個詞語。請確認藍色的目標字，點選可更改。`;
+  result.groups.forEach(g => g.forEach(entry => {
+    const row = document.createElement("div");
+    row.className = "item";
+    for (const ch of Array.from(entry[1])) {
+      const b = Object.assign(document.createElement("button"), { type: "button", textContent: ch });
+      b.setAttribute("aria-pressed", ch === entry[0]);
+      b.disabled = !entry[2].includes(ch);
+      b.addEventListener("click", () => {
+        entry[0] = ch;
+        $("listText").value = formatList(result.groups);
+        checkList();
+      });
+      row.append(b);
+    }
+    row.append(Object.assign(document.createElement("div"), { textContent: entry[2] }));
+    $("preview").append(row);
+  }));
+  return result;
+}
+
+const currentTitle = () => $("listTitle").value.trim() || "自訂詞語";
+
+// 把詞語壓縮後放進網址的 # 部分，不需要伺服器
+async function encodeList(data) {
+  let bytes = new TextEncoder().encode(JSON.stringify(data)), type = "p";
+  if (window.CompressionStream) {
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    type = "z";
+  }
+  return type + btoa(Array.from(bytes, b => String.fromCharCode(b)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function decodeList(code) {
+  let bytes = Uint8Array.from(atob(code.slice(1).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  if (code[0] === "z") {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+// 連結中的詞語優先，其次是此裝置儲存的詞語
+async function loadList() {
+  const start = document.querySelector(".start-button");
+  const linked = location.hash.startsWith("#list=");
+  start.disabled = true;
+  try {
+    const data = linked ? await decodeList(location.hash.slice(6)) : JSON.parse(localStorage.getItem(LIST_KEY));
+    if (data) {
+      const result = parseList(data.text);
+      if (result.errors.length) throw new Error(result.errors[0]);
+      useList(result.groups, String(data.title).slice(0, 30));
+    }
+    start.disabled = false;
+  } catch (error) {
+    console.warn("詞語表未能載入", error);
+    if (linked) {
+      // 避免學生在不知情下做了另一份詞語
+      $("listInfo").hidden = false;
+      $("listInfo").textContent = "此連結的詞語表未能開啟，請向老師索取新連結。";
+    } else start.disabled = false;
+  }
+}
+
+$("openTeacher").addEventListener("click", () => {
+  $("listTitle").value = listTitle || "預設詞語";
+  $("listText").value = formatList(
+    [...new Set(QUESTIONS.map(q => q.g))].map(g => QUESTIONS.filter(q => q.g === g).map(q => [q.answer, q.word, q.sentence])));
+  $("listMessage").textContent = "";
+  $("preview").replaceChildren();
+  $("shareBox").hidden = true;
+  show("teacher");
+});
+$("closeTeacher").addEventListener("click", () => show("start"));
+$("checkList").addEventListener("click", checkList);
+$("listText").addEventListener("input", () => { $("shareBox").hidden = true; });
+$("listTitle").addEventListener("input", () => { $("shareBox").hidden = true; });
+$("listFile").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const buffer = await file.arrayBuffer();
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+  } catch (error) {
+    text = new TextDecoder("big5").decode(buffer);
+  }
+  $("listText").value = text;
+  $("listTitle").value = file.name.replace(/\.[^.]+$/, "").slice(0, 30);
+  e.target.value = "";
+  checkList();
+});
+$("saveList").addEventListener("click", () => {
+  const result = checkList();
+  if (!result) return;
+  useList(result.groups, currentTitle());
+  try {
+    localStorage.setItem(LIST_KEY, JSON.stringify({ title: currentTitle(), text: formatList(result.groups) }));
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    $("listMessage").textContent = "已儲存。此裝置會使用這份詞語。";
+  } catch (error) {
+    $("listMessage").textContent = "此瀏覽器無法儲存；關閉頁面前仍可使用這份詞語。";
+  }
+});
+$("shareList").addEventListener("click", async () => {
+  const result = checkList();
+  if (!result) return;
+  const base = location.protocol === "https:" ? location.origin + location.pathname : PUBLIC_URL;
+  $("shareLink").value = base + "#list=" + await encodeList({ title: currentTitle(), text: formatList(result.groups) });
+  $("shareBox").hidden = false;
+  $("shareBox").scrollIntoView({ block: "nearest" });
+});
+$("copyLink").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("shareLink").value);
+    $("copyLink").textContent = "已複製";
+  } catch (error) {
+    $("shareLink").select();
+    $("copyLink").textContent = "請手動複製";
+  }
+  setTimeout(() => { $("copyLink").textContent = "複製連結"; }, 2000);
+});
+$("resetList").addEventListener("click", () => {
+  if (!confirm("確定刪除此裝置儲存的自訂詞語，恢復預設詞語？")) return;
+  try { localStorage.removeItem(LIST_KEY); } catch (error) { /* 沒有可刪除的資料 */ }
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  useList(GROUPS, "");
+  show("start");
+});
+window.addEventListener("hashchange", () => location.reload());
+loadList();
+
 // 預先載入語音清單
 if ("speechSynthesis" in window) speechSynthesis.getVoices();
 </script>
