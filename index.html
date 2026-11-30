@@ -117,6 +117,45 @@
   .board > * { position: absolute; top: 0; left: 0; width: 260px; height: 260px; }
   #pad { cursor: crosshair; }
   #writing p { margin: 8px 0; line-height: 1.5; }
+  .panel { border: 2px solid #d5e0ec; border-radius: 16px; padding: 14px; margin: 16px 0; }
+  .panel .step { margin: 0 0 4px; }
+  summary { cursor: pointer; margin-top: 14px; font-weight: 700; color: #1766c2; }
+  .group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #d5e0ec; }
+  .wordchip { background: #f3f8ff; border: 2px solid #b8cbe0; border-radius: 12px; padding: 2px 10px; }
+  .wordchip strong { display: inline-block; margin-right: 8px; color: #1766c2; font-size: 1.4rem; }
+  .ready { color: #14632a; font-weight: 700; }
+  .saved { border-bottom: 1px solid #d5e0ec; padding: 10px 0; }
+  .saved small { color: #4a5f77; margin-left: 8px; }
+  .saved div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .tabs { display: flex; gap: 6px; border-bottom: 3px solid #1766c2; margin: 12px 0; }
+  .tabs button { flex: 1; padding: 10px 4px; border-radius: 12px 12px 0 0; background: #eef2f6; color: #1d2b3a; }
+  .tabs button[aria-selected=true] { background: #1766c2; color: #fff; font-weight: 700; }
+  input[type=search] { width: 100%; font: inherit; font-size: 1.1rem; padding: 10px; border: 2px solid #b8cbe0; border-radius: 12px; }
+  #bank { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-bottom: 12px; align-items: start; }
+  .bankgroup { border: 3px solid #d5e0ec; border-radius: 14px; padding: 10px; min-width: 0; }
+  .bankgroup.chosen { border-color: #1766c2; background: #f5faff; }
+  .bankgroup:has(details[open]) { grid-column: 1 / -1; }
+  #teacher label.category { margin: 0; display: flex; gap: 10px; align-items: center; cursor: pointer; font-weight: 400; }
+  .category .bank-check { width: 28px; height: 28px; margin: 0; }
+  .category .part { flex: none; width: 56px; height: 56px; line-height: 54px; text-align: center; font-size: 2rem; font-weight: 700; background: #ffe08a; border-radius: 12px; }
+  .category .part.none { font-size: .8rem; background: #eef2f6; }
+  .category strong { flex: 1; font-size: 1.15rem; line-height: 1.5; }
+  .category small { color: #4a5f77; white-space: nowrap; }
+  .bankgroup summary { margin-top: 8px; font-size: .95rem; }
+  .rename { margin-top: 8px; font-size: .9rem; }
+  .words { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  #teacher .words label { display: flex; gap: 10px; margin: 0; padding: 8px 10px; border: 2px solid #d5e0ec; border-radius: 12px; font-weight: 400; cursor: pointer; line-height: 1.4; }
+  .words label:has(input:checked) { border-color: #1766c2; background: #eaf4ff; }
+  .words b { font-size: 1.25rem; display: block; }
+  .words small { color: #4a5f77; }
+  .bank-check { width: 22px; height: 22px; flex: none; margin-top: 4px; accent-color: #1766c2; }
+  .pickbar { position: sticky; bottom: 0; background: #fff; border-top: 3px solid #1766c2; padding: 10px 0 12px; display: flow-root; text-align: center; }
+  .pickbar .actions { margin: 10px 0; gap: 8px; }
+  .pickbar .primary { padding: 8px 14px; font-size: 1rem; }
+  #teacher .pickbar label { display: inline; margin-right: 8px; }
+  #teacher .pickbar input[type=text] { max-width: 260px; padding: 6px; }
+  .pickbar p { margin: 4px 0; }
+  @media (max-height: 600px) { .pickbar { position: static; } }
   .listinfo { background: #e6f7ea; border-radius: 12px; padding: 8px; font-weight: 700; }
   #teacher label { display: block; margin: 14px 0 6px; font-weight: 700; }
   #teacher input[type=text] { max-width: none; text-align: left; font-size: 1.1rem; }
@@ -198,24 +237,99 @@
 
   <section id="teacher" hidden>
     <h2>老師專區：自訂詞語</h2>
-    <ul class="help">
-      <li>每行一個詞語：<b>詞語：句子</b>（也可由試算表貼上兩欄）。</li>
-      <li>用「第一組」等標題或空行分組。每組 2 至 6 個形近字，選擇模式以同組的字作選項。</li>
-      <li>目標字預設為詞語第一個字；其他位置請寫成 邀【請】，或按「檢查詞語」後點選。</li>
-    </ul>
-    <label for="listTitle">詞語表名稱</label>
-    <input type="text" id="listTitle" maxlength="30">
-    <label for="listText">詞語內容</label>
-    <textarea id="listText" rows="12" spellcheck="false" placeholder="第一組&#10;披肩：媽媽在旗袍外搭了一件優雅的蕾絲披肩。&#10;波浪：微風吹過湖面，泛起波浪。"></textarea>
-    <div class="actions">
-      <label class="secondary filebutton">匯入文字檔<input type="file" id="listFile" accept=".txt,.csv,.tsv,text/plain"></label>
-      <button type="button" id="checkList" class="secondary">檢查詞語</button>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="tabPick">選詞出題</button>
+      <button type="button" role="tab" data-tab="tabAdd">新增詞語</button>
+      <button type="button" role="tab" data-tab="tabLibrary">詞語庫</button>
     </div>
+
+    <div id="tabPick" role="tabpanel">
+      <p class="center">勾選部件（例如「皮」），即選取該分類的全部詞語；亦可展開後逐個選擇。</p>
+      <input type="search" id="bankSearch" placeholder="搜尋部件、詞語或字" aria-label="搜尋部件、詞語或字">
+      <div class="actions">
+        <button type="button" id="selectAll" class="secondary">全選顯示中的詞語</button>
+        <button type="button" id="selectNone" class="secondary">清除選擇</button>
+      </div>
+      <div id="bank"></div>
+      <div class="pickbar">
+        <strong id="pickCount" role="status"></strong>
+        <label for="pickTitle">測驗名稱</label>
+        <input type="text" id="pickTitle" maxlength="30">
+        <p id="pickMessage" role="status"></p>
+        <div class="actions">
+          <button type="button" id="pickPlay" class="primary">立即試玩</button>
+          <button type="button" id="pickSave" class="primary">設為此裝置詞語</button>
+          <button type="button" id="pickShare" class="primary">製作學生連結</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tabLibrary" role="tabpanel" hidden>
+    <div class="panel">
+      <p class="step">我的詞語庫</p>
+      <p class="center">生成、試玩或分享過的詞語表會自動儲存在此瀏覽器。</p>
+      <div id="library"></div>
+      <p id="libMessage" role="status"></p>
+      <div class="actions">
+        <button type="button" id="exportLibrary" class="secondary">下載備份</button>
+        <label class="secondary filebutton">匯入備份<input type="file" id="libraryFile" accept=".json,application/json"></label>
+      </div>
+    </div>
+
+    </div>
+
+    <div id="tabAdd" role="tabpanel" hidden>
+    <div class="panel">
+      <p class="step"><b>1</b>輸入詞語</p>
+      <label for="wordInput">每行一組形近字</label>
+      <ul class="help">
+        <li>字表：<b>乃　奶 奶奶 牛奶　仍 仍然 仍舊</b>（單字後面接它的詞語，可由試算表直接貼上）</li>
+        <li>詞語清單：<b>披肩、波浪、破壞、被動</b></li>
+      </ul>
+      <textarea id="wordInput" rows="5" spellcheck="false" placeholder="乃　奶 奶奶 牛奶　仍 仍然 仍舊　扔 扔掉 扔球&#10;披肩、波浪、破壞、被動"></textarea>
+      <div id="wordPreview" aria-live="polite"></div>
+      <div class="actions"><button type="button" id="makePrompt" class="primary">複製 AI 提示</button></div>
+      <p id="wordMessage" role="status"></p>
+      <div id="promptBox" hidden>
+        <label for="promptText">AI 提示</label>
+        <textarea id="promptText" rows="6" readonly></textarea>
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="step"><b>2</b>貼上 AI 回覆</p>
+      <label for="aiReply">把提示貼到任何 AI 聊天工具，再把回覆貼在這裏</label>
+      <textarea id="aiReply" rows="6" spellcheck="false"></textarea>
+      <div class="actions"><button type="button" id="generate" class="primary">生成題目</button></div>
+      <p id="generateMessage" role="status"></p>
+    </div>
+
+    <div class="panel">
+      <p class="step"><b>3</b>檢查、試玩及分享</p>
+      <label for="listTitle">詞語表名稱</label>
+      <input type="text" id="listTitle" maxlength="30">
+      <details id="editor">
+        <summary>直接編輯詞語及句子</summary>
+        <ul class="help">
+          <li>每行一個詞語：<b>詞語：句子</b>（也可由試算表貼上兩欄）。</li>
+          <li>用「第一組」等標題或空行分組。</li>
+          <li>目標字預設為詞語第一個字；其他位置請寫成 邀【請】。</li>
+        </ul>
+        <label for="listText">詞語內容</label>
+        <textarea id="listText" rows="12" spellcheck="false"></textarea>
+        <div class="actions">
+          <label class="secondary filebutton">匯入文字檔<input type="file" id="listFile" accept=".txt,.csv,.tsv,text/plain"></label>
+          <button type="button" id="checkList" class="secondary">檢查詞語</button>
+        </div>
+      </details>
     <div id="listMessage" role="status"></div>
     <div id="preview"></div>
     <div class="actions">
-      <button type="button" id="saveList" class="primary">儲存到此裝置</button>
+      <button type="button" id="tryList" class="primary">立即試玩</button>
+      <button type="button" id="saveList" class="primary">設為此裝置詞語</button>
       <button type="button" id="shareList" class="primary">製作學生連結</button>
+    </div>
+    </div>
     </div>
     <div id="shareBox" hidden>
       <label for="shareLink">把此連結傳給學生</label>
@@ -343,8 +457,10 @@ const GROUPS = [
    ["氧","氧氣","高山上空氣稀薄，登山客通常需要攜帶氧氣瓶以備不時之需。"]]
 ];
 
+// 一組的所有選項：詞語的目標字加上額外干擾字
+const groupOptions = group => [...new Set([...group.map(x => x[0]), ...(group.extra || [])])];
 const toQuestions = groups => groups.flatMap((group, g) =>
-  group.map(([answer, word, sentence]) => ({ g, answer, word, sentence, options: group.map(x => x[0]) }))
+  group.map(([answer, word, sentence]) => ({ g, answer, word, sentence, options: groupOptions(group) }))
 );
 let QUESTIONS = toQuestions(GROUPS);
 let listTitle = ""; // 空白代表預設詞語
@@ -818,6 +934,16 @@ function parseList(text) {
   text.split(/\r?\n/).forEach((raw, n) => {
     const line = raw.replace(/^\uFEFF/, "").trim().replace(/^(?:[•·●‧\-*]|\d+[.、)）])\s*/, "");
     if (!line || /^第[一二三四五六七八九十百\d]+組/.test(line)) return close();
+    const part = line.match(/^部件[：:]\s*(\S+)$/);
+    if (part) {
+      if (Array.from(part[1]).length === 1) group.part = part[1];
+      return;
+    }
+    const extra = line.match(/^干擾字[：:](.+)$/);
+    if (extra) {
+      group.extra = extra[1].split(/[、，,\s]+/).filter(c => Array.from(c).length === 1);
+      return;
+    }
     const match = line.match(/^([^：:\t,]+)[：:\t,](.+)$/);
     if (!match) return errors.push(`第 ${n + 1} 行：格式應為「詞語：句子」。`);
     const marked = match[1].match(/【(.+?)】/);
@@ -830,8 +956,9 @@ function parseList(text) {
   });
   close();
   groups.forEach((g, i) => {
-    if (g.length < 2 || g.length > 6) errors.push(`第 ${i + 1} 組有 ${g.length} 個詞語，每組需要 2 至 6 個。`);
-    if (new Set(g.map(x => x[0])).size !== g.length) errors.push(`第 ${i + 1} 組有重複的目標字。`);
+    const targets = groupOptions(g).length;
+    if (g.length > 12) errors.push(`第 ${i + 1} 組有 ${g.length} 個詞語，每組最多 12 個。`);
+    if (targets < 2 || targets > 6) errors.push(`第 ${i + 1} 組有 ${targets} 個不同的目標字，需要 2 至 6 個。`);
   });
   const total = groups.reduce((sum, g) => sum + g.length, 0);
   if (!total && !errors.length) errors.push("請先輸入詞語。");
@@ -839,11 +966,17 @@ function parseList(text) {
   return { groups, errors, total };
 }
 
+function extraLine(group) {
+  const targets = new Set(group.map(x => x[0]));
+  const extra = groupOptions(group).filter(c => !targets.has(c));
+  return extra.length ? [`干擾字：${extra.join("、")}`] : [];
+}
+
 function formatList(groups) {
-  return groups.map((g, i) => `第${i + 1}組\n` + g.map(([target, word, sentence]) => {
+  return groups.map((g, i) => `第${i + 1}組\n` + (g.part ? `部件：${g.part}\n` : "") + g.map(([target, word, sentence]) => {
     const marked = word.startsWith(target) ? word : word.replace(target, `【${target}】`);
     return `${marked}：${sentence}`;
-  }).join("\n")).join("\n\n");
+  }).concat(extraLine(g)).join("\n")).join("\n\n");
 }
 
 function useList(groups, title) {
@@ -867,6 +1000,13 @@ function checkList() {
   }
   message.className = "";
   message.textContent = `檢查通過：${result.groups.length} 組，共 ${result.total} 個詞語。請確認藍色的目標字，點選可更改。`;
+  // 除詞語外完全相同的句子，學生無法靠上文下理作答
+  const shapes = result.groups.flat().map(([, word, sentence]) => sentence.split(word).join("□"));
+  const repeated = shapes.length - new Set(shapes).size;
+  if (repeated) {
+    message.className = "error";
+    message.textContent = `注意：有 ${new Set(shapes.filter((x, i) => shapes.indexOf(x) !== i)).size} 種句型重複使用，學生無法根據句子判斷答案。請讓 AI 為每個詞語寫不同的句子。`;
+  }
   result.groups.forEach(g => g.forEach(entry => {
     const row = document.createElement("div");
     row.className = "item";
@@ -932,10 +1072,498 @@ async function loadList() {
   }
 }
 
+// ---------- 由詞語生成題目 ----------
+// 每行一組。支援兩種寫法：
+// 1. 詞語清單：披肩、波浪、破壞、被動
+// 2. 字表：乃　奶 奶奶 牛奶　仍 仍然 仍舊（單字後面是包含該字的詞語）
+function parseWords(text) {
+  const errors = [], groups = [];
+  const lines = text.split(/\r?\n/)
+    .map(line => line.trim().replace(/^第[一二三四五六七八九十百\d]+組\s*[：:]?/, "").replace(/^(?:[•·●‧\-*]|\d+[.、)）])\s*/, ""))
+    .filter(Boolean);
+  for (const line of lines) {
+    const tokens = line.split(/[、，,;；：:|｜\/\s]+/).filter(Boolean);
+    const length = t => Array.from(t.replace(/[【】]/g, "")).length;
+    const isTable = tokens.some((t, i) => length(t) === 1 && i + 1 < tokens.length && length(tokens[i + 1]) > 1 && tokens[i + 1].includes(t));
+    const group = [];
+    let current = "";
+    for (const token of tokens) {
+      const marked = token.match(/【(.)】/u);
+      const word = token.replace(/[【】]/g, "");
+      if (isTable && length(token) === 1) { current = word; continue; } // 部件或目標字
+      const target = marked ? marked[1] : isTable && word.includes(current) ? current : "";
+      if (isTable && !target) errors.push(`「${word}」不包含它前面的字「${current}」。`);
+      group.push({ word, target });
+    }
+    if (isTable && tokens.length > 1 && length(tokens[0]) === 1 && length(tokens[1]) === 1) group.part = tokens[0];
+    if (group.length) groups.push(group);
+  }
+  groups.forEach((g, i) => {
+    const targets = g.map(x => x.target);
+    if (g.length < 2 || g.length > 12) errors.push(`第 ${i + 1} 組有 ${g.length} 個詞語，需要 2 至 12 個。`);
+    else if (targets.every(Boolean) && (new Set(targets).size < 2 || new Set(targets).size > 6))
+      errors.push(`第 ${i + 1} 組有 ${new Set(targets).size} 個不同的目標字，需要 2 至 6 個。`);
+  });
+  const words = groups.flat().map(x => x.word);
+  if (!words.length) errors.push("請先輸入詞語。");
+  if (words.length > 100) errors.push("詞語總數不可多於 100 個。");
+  const repeated = [...new Set(words.filter((w, i) => words.indexOf(w) !== i))];
+  if (repeated.length) errors.push(`重複的詞語：${repeated.join("、")}。`);
+  return { groups, errors };
+}
+
+// 輸入時即時顯示系統如何分組
+function previewWords() {
+  const text = $("wordInput").value;
+  const { groups, errors } = parseWords(text);
+  const make = (tag, className, content) => Object.assign(document.createElement(tag), { className, textContent: content });
+  const box = $("wordPreview");
+  box.replaceChildren();
+  if (!text.trim()) return;
+  groups.forEach((g, i) => {
+    const row = make("div", "group", "");
+    row.append(make("b", "", `第 ${i + 1} 組`));
+    const byTarget = new Map();
+    g.forEach(x => byTarget.set(x.target, [...(byTarget.get(x.target) || []), x.word]));
+    byTarget.forEach((words, target) => {
+      const chip = make("span", "wordchip", "");
+      if (target) chip.append(make("strong", "", target));
+      chip.append(words.join("、"));
+      row.append(chip);
+    });
+    box.append(row);
+  });
+  if (errors.length) errors.forEach(e => box.append(make("p", "error", e)));
+  else box.append(make("p", "ready", `可以使用：${groups.length} 組，共 ${groups.flat().length} 個詞語。`));
+}
+
+function buildPrompt(groups) {
+  const list = groups.map((g, i) => `第${i + 1}組：` + g.map(x =>
+    x.target ? x.word.replace(x.target, `【${x.target}】`) : x.word).join("、")).join("\n");
+  return `你是香港小學中文科老師。請為以下每個詞語寫一個句子，用作形近字填充題。
+要求：
+1. 使用繁體中文，內容適合小學生，每句約 20 至 35 字。
+2. 每句必須完整包含該詞語，上下文要清楚顯示詞義；同組其他目標字盡量不要出現在句子中。
+3. 同一組詞語各有一個字形相近的字。請在冒號前的詞語中用【】標示該字，每個詞語只標一個字；已標示的請保留。
+4. 每個詞語佔一行，格式為「詞語：句子」，例如「【披】肩：媽媽披上一件披肩。」
+5. 句子內不要使用【】，只回覆這些行，不要其他說明。
+
+詞語：
+${list}`;
+}
+
+// 從 AI 回覆中找出每個詞語的句子；分組沿用老師輸入的次序
+function readReply(groups, reply) {
+  const found = new Map();
+  for (const raw of reply.split(/\r?\n/)) {
+    const line = raw.replace(/[*`#]/g, "").trim().replace(/^\|\s*|\s*\|$/g, "").replace(/^(?:[•·●‧\-]|\d+[.、)）])\s*/, "");
+    const match = line.match(/^([^：:\t|]+)[：:\t|](.+)$/);
+    if (!match) continue;
+    const word = match[1].replace(/[【】「」\s]/g, "");
+    const marked = match[1].match(/【(.)】/u);
+    const sentence = match[2].replace(/[【】]/g, "").trim();
+    if (!found.has(word) && sentence.includes(word)) found.set(word, { sentence, target: marked ? marked[1] : "" });
+  }
+  const missing = groups.flat().filter(x => !found.has(x.word)).map(x => x.word);
+  if (missing.length) return { missing };
+  return {
+    missing,
+    groups: groups.map(g => Object.assign(g.map(x => {
+      const entry = found.get(x.word);
+      // 老師標示的目標字優先，其次是 AI 的標示
+      const target = [x.target, entry.target].find(c => c && x.word.includes(c)) || Array.from(x.word)[0];
+      return [target, x.word, entry.sentence];
+    }), { part: g.part }))
+  };
+}
+
+function showMessage(id, text, isError) {
+  $(id).textContent = text;
+  $(id).className = isError ? "error" : "";
+}
+
+$("makePrompt").addEventListener("click", async () => {
+  const text = $("wordInput").value;
+  const { groups, errors } = parseWords(text);
+  if (errors.length) {
+    $("promptBox").hidden = true;
+    previewWords();
+    return showMessage("wordMessage", text.trim() ? "請先修正上面標示的問題。" : "請先輸入詞語。", true);
+  }
+  $("promptText").value = buildPrompt(groups);
+  $("promptBox").hidden = false;
+  try {
+    await navigator.clipboard.writeText($("promptText").value);
+    showMessage("wordMessage", "已複製。請貼到 AI 聊天工具。");
+  } catch (error) {
+    $("promptText").select();
+    showMessage("wordMessage", "未能自動複製，請手動複製下面的提示。", true);
+  }
+});
+$("wordInput").addEventListener("input", () => {
+  previewWords();
+  $("promptBox").hidden = true;
+  showMessage("wordMessage", "");
+});
+$("generate").addEventListener("click", () => {
+  const { groups, errors } = parseWords($("wordInput").value);
+  if (errors.length) return showMessage("generateMessage", "步驟 1：" + errors.join(" "), true);
+  const result = readReply(groups, $("aiReply").value);
+  if (result.missing.length) {
+    return showMessage("generateMessage", `以下詞語找不到包含該詞語的句子：${result.missing.join("、")}。請檢查回覆，或請 AI 重寫。`, true);
+  }
+  $("listText").value = formatList(result.groups);
+  if (!$("listTitle").value.trim() || $("listTitle").value === "預設詞語") $("listTitle").value = "自訂詞語";
+  if (keepCurrent()) {
+    checkList();
+    const warned = $("listMessage").className === "error";
+    showMessage("generateMessage", warned ? $("listMessage").textContent : "題目已生成。請在步驟 3 檢查句子和藍色目標字。", warned);
+    $("listMessage").scrollIntoView({ block: "start" });
+  } else {
+    $("editor").open = true;
+    showMessage("generateMessage", "題目有問題，請按步驟 3 的提示修改。", true);
+  }
+});
+$("tryList").addEventListener("click", () => {
+  const list = keepCurrent();
+  if (!list) { $("editor").open = true; return; }
+  playList(list.groups, list.title);
+});
+
+// ---------- 詞語庫 ----------
+const LIBRARY_KEY = "xingjinzi-library";
+
+function readLibrary() {
+  try {
+    const items = JSON.parse(localStorage.getItem(LIBRARY_KEY));
+    return Array.isArray(items) ? items : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function writeLibrary(items) {
+  try {
+    localStorage.setItem(LIBRARY_KEY, JSON.stringify(items));
+    return true;
+  } catch (error) {
+    showMessage("libMessage", "此瀏覽器無法儲存詞語表，請下載備份或保留原有文字。", true);
+    return false;
+  }
+}
+
+const wordKey = groups => groups.flat().map(x => x[1]).sort().join("|");
+
+// 名稱及詞語相同才更新；詞語不同則另存新的一份，不會覆蓋舊紀錄
+function saveToLibrary(groups, title) {
+  const items = readLibrary(), text = formatList(groups), key = wordKey(groups);
+  const same = items.find(x => x.title.replace(/（\d+）$/, "") === title.replace(/（\d+）$/, "") && wordKey(parseList(x.text).groups) === key);
+  let name = same ? same.title : title;
+  for (let n = 2; !same && items.some(x => x.title === name); n++) name = `${title}（${n}）`;
+  const entry = { id: same ? same.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 8), title: name, text, updated: Date.now() };
+  if (!writeLibrary([entry, ...items.filter(x => x.id !== entry.id)])) return null;
+  renderLibrary();
+  return entry;
+}
+
+// 檢查並儲存目前內容，傳回要使用的詞語表
+function keepCurrent() {
+  const result = checkList();
+  if (!result) return null;
+  const entry = saveToLibrary(result.groups, currentTitle());
+  const title = entry ? entry.title : currentTitle();
+  $("listTitle").value = title;
+  return { groups: result.groups, title };
+}
+
+function playList(groups, title) {
+  useList(groups, title);
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  document.querySelector(".start-button").disabled = false;
+  show("start");
+}
+
+async function showShareLink(groups, title) {
+  const base = location.protocol === "https:" ? location.origin + location.pathname : PUBLIC_URL;
+  $("shareLink").value = base + "#list=" + await encodeList({ title, text: formatList(groups) });
+  $("shareBox").hidden = false;
+  $("shareBox").scrollIntoView({ block: "nearest" });
+}
+
+function editList(groups, title) {
+  $("listTitle").value = title;
+  $("listText").value = formatList(groups);
+  $("wordInput").value = groups.some(g => g.length < 2) ? "" : groups.map(g => g.map(([target, word]) => word.replace(target, `【${target}】`)).join("、")).join("\n");
+  $("aiReply").value = "";
+  showMessage("wordMessage", "");
+  showMessage("generateMessage", "");
+  previewWords();
+  checkList();
+}
+
+function renderLibrary() {
+  renderBank();
+  const items = readLibrary();
+  $("exportLibrary").hidden = !items.length;
+  if (!items.length) {
+    $("library").replaceChildren(Object.assign(document.createElement("p"), { className: "center", textContent: "尚未有已儲存的詞語表。" }));
+    return;
+  }
+  $("library").replaceChildren(...items.map(item => {
+    const row = Object.assign(document.createElement("div"), { className: "saved" });
+    const { groups, errors } = parseList(item.text);
+    row.append(
+      Object.assign(document.createElement("strong"), { textContent: item.title }),
+      Object.assign(document.createElement("small"), { textContent: `${groups.flat().length} 個詞語，${new Date(item.updated).toLocaleDateString("zh-HK")}` }));
+    const buttons = document.createElement("div");
+    const add = (label, action) => {
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: label });
+      b.addEventListener("click", action);
+      buttons.append(b);
+    };
+    if (!errors.length) {
+      add("試玩", () => playList(groups, item.title));
+      add("編輯", () => { showTab("tabAdd"); editList(groups, item.title); $("editor").open = true; $("listMessage").scrollIntoView({ block: "start" }); });
+      add("學生連結", () => showShareLink(groups, item.title));
+    }
+    add("刪除", () => {
+      if (!confirm(`確定永久刪除「${item.title}」？`)) return;
+      if (writeLibrary(readLibrary().filter(x => x.id !== item.id))) renderLibrary();
+    });
+    row.append(buttons);
+    return row;
+  }));
+}
+
+$("exportLibrary").addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(readLibrary(), null, 2)], { type: "application/json" }));
+  link.download = "形近字詞語庫備份.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+});
+$("libraryFile").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const items = JSON.parse(await file.text());
+    let count = 0;
+    // 由舊至新加入，保持原有次序
+    for (const item of items.slice().reverse()) {
+      const result = parseList(String(item.text));
+      if (!result.errors.length && saveToLibrary(result.groups, String(item.title).slice(0, 36))) count++;
+    }
+    showMessage("libMessage", `已匯入 ${count} 份詞語表。`, !count);
+  } catch (error) {
+    showMessage("libMessage", "這不是有效的備份檔案。", true);
+  }
+  e.target.value = "";
+});
+
+// 之前以「設為此裝置詞語」儲存的詞語表，加入詞語庫
+try {
+  const old = JSON.parse(localStorage.getItem(LIST_KEY));
+  if (old && !readLibrary().length) saveToLibrary(parseList(old.text).groups, old.title);
+} catch (error) { /* 沒有舊紀錄 */ }
+
+// ---------- 選詞出題 ----------
+const picked = new Set();
+let bank = [];
+
+function showTab(id) {
+  for (const tab of document.querySelectorAll(".tabs button")) {
+    const on = tab.dataset.tab === id;
+    tab.setAttribute("aria-selected", on);
+    $(tab.dataset.tab).hidden = !on;
+  }
+  $("shareBox").hidden = true;
+}
+
+// 老師自行設定的部件：{ 字: 部件 }
+const PARTS_KEY = "xingjinzi-parts";
+const DEFAULT_PARTS = {};
+["皮:披波破被", "寺:時持詩侍", "反:販板版飯", "包:跑炮泡胞", "青:請情晴蜻", "馬:碼瑪螞罵", "分:粉份紛吩", "羊:洋詳祥氧"]
+  .forEach(item => { const [part, chars] = item.split(":"); for (const c of chars) DEFAULT_PARTS[c] = part; });
+let manualParts = {};
+try { manualParts = JSON.parse(localStorage.getItem(PARTS_KEY)) || {}; } catch (error) { manualParts = {}; }
+const opened = new Set();
+
+// 合併詞語庫及預設詞語，按部件分類；同一詞語只列一次，以最新儲存的句子為準
+function buildBank() {
+  const sources = [...readLibrary().map(item => parseList(item.text).groups), GROUPS];
+  const known = { ...DEFAULT_PARTS };
+  sources.flat().forEach(g => { if (g.part) groupOptions(g).forEach(c => { known[c] = g.part; }); });
+  const partOf = (group, options) => {
+    const manual = options.map(c => manualParts[c]).find(Boolean);
+    if (manual || group.part) return manual || group.part;
+    const parts = [...new Set(options.map(c => known[c]).filter(Boolean))];
+    return parts.length === 1 ? parts[0] : "";
+  };
+  const seen = new Set(), categories = new Map();
+  for (const group of sources.flat()) {
+    const options = groupOptions(group);
+    const part = partOf(group, options);
+    const key = part ? "部件" + part : "字組" + options.slice().sort().join("");
+    for (const entry of group) {
+      if (seen.has(entry[1])) continue;
+      seen.add(entry[1]);
+      if (!categories.has(key)) categories.set(key, { key, part, chars: new Set(), entries: [] });
+      const category = categories.get(key);
+      options.forEach(c => category.chars.add(c));
+      category.entries.push({ entry, options });
+    }
+  }
+  return [...categories.values()];
+}
+
+function setPart(category) {
+  const answer = prompt(`「${[...category.chars].join("、")}」的共同部件是哪一個字？（留空則清除）`, category.part);
+  if (answer === null) return;
+  const part = answer.trim();
+  if (part && Array.from(part).length !== 1) return showMessage("pickMessage", "部件只可以是一個字。", true);
+  category.chars.forEach(c => { if (part) manualParts[c] = part; else delete manualParts[c]; });
+  try { localStorage.setItem(PARTS_KEY, JSON.stringify(manualParts)); } catch (error) { /* 只在本次使用 */ }
+  renderBank();
+}
+
+function updatePickCount() {
+  $("pickCount").textContent = `已選 ${picked.size} 個詞語`;
+  $("shareBox").hidden = true;
+  showMessage("pickMessage", "");
+}
+
+function renderBank() {
+  bank = buildBank();
+  const words = new Set(bank.flatMap(c => c.entries.map(x => x.entry[1])));
+  for (const word of picked) if (!words.has(word)) picked.delete(word);
+  drawBank();
+}
+
+const make = (tag, props) => Object.assign(document.createElement(tag), props);
+
+function drawBank() {
+  const term = $("bankSearch").value.trim();
+  const rows = [];
+  for (const category of bank) {
+    const found = category.entries.filter(({ entry }) =>
+      !term || term === category.part || category.chars.has(term) || entry[1].includes(term));
+    if (!found.length) continue;
+    const box = make("div", { className: "bankgroup" });
+    const all = make("input", { type: "checkbox", className: "bank-check" });
+    const head = make("label", { className: "category" });
+    const count = make("small", {});
+    head.append(all,
+      make("span", { className: category.part ? "part" : "part none", textContent: category.part || "未分類" }),
+      make("strong", { textContent: [...category.chars].join(" ") }),
+      count);
+    const list = make("div", { className: "words" });
+    const checks = found.map(({ entry: [, word, sentence] }) => {
+      const check = make("input", { type: "checkbox", className: "bank-check", checked: picked.has(word) });
+      check.dataset.word = word;
+      const label = make("label", {}), text = make("span", {});
+      text.append(make("b", { textContent: word }), make("small", { textContent: sentence }));
+      label.append(check, text);
+      list.append(label);
+      return check;
+    });
+    // 分類勾選框包括該部件的全部詞語
+    const sync = () => {
+      const total = category.entries.length;
+      const n = category.entries.filter(x => picked.has(x.entry[1])).length;
+      all.checked = n === total;
+      all.indeterminate = n > 0 && n < total;
+      count.textContent = `${n} / ${total}`;
+      box.classList.toggle("chosen", n > 0);
+    };
+    const set = (word, on) => picked[on ? "add" : "delete"](word);
+    checks.forEach(c => c.addEventListener("change", () => { set(c.dataset.word, c.checked); sync(); updatePickCount(); }));
+    all.addEventListener("change", () => {
+      category.entries.forEach(x => set(x.entry[1], all.checked));
+      checks.forEach(c => { c.checked = all.checked; });
+      sync();
+      updatePickCount();
+    });
+    sync();
+    const details = make("details", { open: Boolean(term) || opened.has(category.key) });
+    details.addEventListener("toggle", () => {
+      if (!$("bankSearch").value.trim()) opened[details.open ? "add" : "delete"](category.key);
+    });
+    const rename = make("button", { type: "button", className: "secondary rename", textContent: category.part ? "更改部件" : "設定部件" });
+    rename.addEventListener("click", () => setPart(category));
+    details.append(make("summary", { textContent: "逐個選擇詞語" }), list, rename);
+    box.append(head, details);
+    rows.push(box);
+  }
+  if (!rows.length) rows.push(make("p", { className: "center", textContent: "找不到相符的詞語。" }));
+  $("bank").replaceChildren(...rows);
+  updatePickCount();
+}
+
+// 按選擇組成詞語表（保留同組干擾字），並儲存到詞語庫
+function keepPicked() {
+  // 同一分類內，選項相同的詞語組成一組
+  const groups = bank.flatMap(category => {
+    const byOptions = new Map();
+    for (const { entry, options } of category.entries) {
+      if (!picked.has(entry[1])) continue;
+      const key = options.slice().sort().join("");
+      if (!byOptions.has(key)) byOptions.set(key, Object.assign([], { extra: options, part: category.part }));
+      byOptions.get(key).push(entry);
+    }
+    return [...byOptions.values()];
+  });
+  const total = groups.reduce((sum, g) => sum + g.length, 0);
+  if (!total || total > 100) {
+    showMessage("pickMessage", total ? "每次最多選 100 個詞語。" : "請先勾選詞語。", true);
+    return null;
+  }
+  const title = $("pickTitle").value.trim() || `測驗 ${new Date().toLocaleDateString("zh-HK")}`;
+  const entry = saveToLibrary(groups, title);
+  return { groups, title: entry ? entry.title : title };
+}
+
+document.querySelectorAll(".tabs button").forEach(tab => tab.addEventListener("click", () => showTab(tab.dataset.tab)));
+$("bankSearch").addEventListener("input", drawBank);
+$("selectAll").addEventListener("click", () => {
+  $("bank").querySelectorAll("input[data-word]").forEach(c => picked.add(c.dataset.word));
+  drawBank();
+});
+$("selectNone").addEventListener("click", () => { picked.clear(); drawBank(); });
+$("pickPlay").addEventListener("click", () => {
+  const list = keepPicked();
+  if (list) playList(list.groups, list.title);
+});
+$("pickSave").addEventListener("click", () => {
+  const list = keepPicked();
+  if (!list) return;
+  useList(list.groups, list.title);
+  try {
+    localStorage.setItem(LIST_KEY, JSON.stringify({ title: list.title, text: formatList(list.groups) }));
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    showMessage("pickMessage", "已設定。此裝置會使用這些詞語。");
+  } catch (error) {
+    showMessage("pickMessage", "此瀏覽器無法儲存；關閉頁面前仍可使用。", true);
+  }
+});
+$("pickShare").addEventListener("click", () => {
+  const list = keepPicked();
+  if (list) showShareLink(list.groups, list.title);
+});
+
 $("openTeacher").addEventListener("click", () => {
+  showTab("tabPick");
+  $("bankSearch").value = "";
+  renderLibrary();
+  showMessage("libMessage", "");
+  showMessage("wordMessage", "");
+  showMessage("generateMessage", "");
   $("listTitle").value = listTitle || "預設詞語";
-  $("listText").value = formatList(
-    [...new Set(QUESTIONS.map(q => q.g))].map(g => QUESTIONS.filter(q => q.g === g).map(q => [q.answer, q.word, q.sentence])));
+  $("listText").value = formatList([...new Set(QUESTIONS.map(q => q.g))].map(g => {
+    const questions = QUESTIONS.filter(q => q.g === g);
+    const group = questions.map(q => [q.answer, q.word, q.sentence]);
+    group.extra = questions[0].options;
+    return group;
+  }));
   $("listMessage").textContent = "";
   $("preview").replaceChildren();
   $("shareBox").hidden = true;
@@ -961,24 +1589,20 @@ $("listFile").addEventListener("change", async e => {
   checkList();
 });
 $("saveList").addEventListener("click", () => {
-  const result = checkList();
-  if (!result) return;
-  useList(result.groups, currentTitle());
+  const list = keepCurrent();
+  if (!list) return;
+  useList(list.groups, list.title);
   try {
-    localStorage.setItem(LIST_KEY, JSON.stringify({ title: currentTitle(), text: formatList(result.groups) }));
+    localStorage.setItem(LIST_KEY, JSON.stringify({ title: list.title, text: formatList(list.groups) }));
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     $("listMessage").textContent = "已儲存。此裝置會使用這份詞語。";
   } catch (error) {
     $("listMessage").textContent = "此瀏覽器無法儲存；關閉頁面前仍可使用這份詞語。";
   }
 });
-$("shareList").addEventListener("click", async () => {
-  const result = checkList();
-  if (!result) return;
-  const base = location.protocol === "https:" ? location.origin + location.pathname : PUBLIC_URL;
-  $("shareLink").value = base + "#list=" + await encodeList({ title: currentTitle(), text: formatList(result.groups) });
-  $("shareBox").hidden = false;
-  $("shareBox").scrollIntoView({ block: "nearest" });
+$("shareList").addEventListener("click", () => {
+  const list = keepCurrent();
+  if (list) showShareLink(list.groups, list.title);
 });
 $("copyLink").addEventListener("click", async () => {
   try {
@@ -991,7 +1615,7 @@ $("copyLink").addEventListener("click", async () => {
   setTimeout(() => { $("copyLink").textContent = "複製連結"; }, 2000);
 });
 $("resetList").addEventListener("click", () => {
-  if (!confirm("確定刪除此裝置儲存的自訂詞語，恢復預設詞語？")) return;
+  if (!confirm("此裝置改回使用預設詞語？詞語庫內的詞語表會保留。")) return;
   try { localStorage.removeItem(LIST_KEY); } catch (error) { /* 沒有可刪除的資料 */ }
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   useList(GROUPS, "");
