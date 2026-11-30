@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>形近字尋寶大冒險</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start;
+    padding: 24px 16px; background: #eef5fb; color: #1d2b3a;
+    font-family: "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+  }
+  main {
+    width: 100%; max-width: 680px; background: #fff; border-radius: 20px; padding: 28px;
+    box-shadow: 0 10px 30px rgba(30, 70, 110, .12);
+  }
+  h1 { margin: 0 0 8px; text-align: center; font-size: 2rem; }
+  h2 { margin: 0 0 12px; text-align: center; }
+  p { line-height: 1.6; }
+  .center { text-align: center; }
+  [hidden] { display: none !important; }
+  button { font: inherit; cursor: pointer; border-radius: 12px; border: 2px solid transparent; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #f29f05; outline-offset: 2px; }
+  .primary { background: #1766c2; color: #fff; padding: 12px 32px; font-size: 1.2rem; }
+  input[type=text] {
+    font: inherit; font-size: 1.3rem; padding: 10px 14px; border: 2px solid #b8cbe0;
+    border-radius: 12px; width: 100%; max-width: 320px; text-align: center;
+  }
+  select { font: inherit; padding: 6px 8px; border-radius: 8px; }
+  .row { margin: 18px 0; }
+  .bar { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 1rem; color: #4a5f77; }
+  .choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .choice { background: #f3f8ff; border-color: #b8cbe0; font-size: 2.4rem; padding: 14px 0; color: inherit; }
+  .choice:hover:enabled { border-color: #1766c2; }
+  .choice:disabled { cursor: default; }
+  .choice.right { background: #dff5e3; border-color: #1e8a3b; }
+  .choice.wrong { background: #fde4e4; border-color: #c62828; }
+  .sentence { display: flex; gap: 12px; align-items: flex-start; margin: 20px 0; }
+  .sentence p { margin: 0; font-size: 1.6rem; flex: 1; }
+  .blank {
+    display: inline-block; min-width: 2.2em; text-align: center; margin: 0 2px;
+    border-bottom: 3px solid #1766c2; color: #1766c2; font-weight: 700;
+  }
+  .speak { background: #fff3d6; border-color: #f29f05; width: 52px; height: 52px; flex: none; padding: 10px; color: #7a4d00; }
+  .speak svg { width: 100%; height: 100%; display: block; }
+  .feedback { border-radius: 14px; padding: 14px 18px; margin-top: 20px; font-size: 1.25rem; text-align: center; }
+  .feedback.good { background: #dff5e3; color: #14632a; }
+  .feedback.bad { background: #fde4e4; color: #8e1c1c; }
+  .score { font-size: 3rem; font-weight: 700; color: #1766c2; text-align: center; margin: 12px 0; }
+  ol { padding-left: 1.4em; }
+  li { margin-bottom: 10px; line-height: 1.6; }
+  .note { color: #8e1c1c; font-size: .95rem; }
+  body { background: linear-gradient(160deg, #8fd0ff, #d9c8ff 55%, #ffe3b0); background-attachment: fixed; }
+  main { border: 4px solid #fff; }
+  h1 { color: #1766c2; text-shadow: 0 3px 0 #ffe08a; }
+  .primary { box-shadow: 0 5px 0 #0d437f; }
+  .primary:active { transform: translateY(3px); box-shadow: 0 2px 0 #0d437f; }
+  .choice { box-shadow: 0 5px 0 #b8cbe0; transition: transform .12s; animation: pop .35s backwards; }
+  .choice:nth-child(2) { animation-delay: .06s; }
+  .choice:nth-child(3) { animation-delay: .12s; }
+  .choice:nth-child(4) { animation-delay: .18s; }
+  .choice:hover:enabled { transform: translateY(-4px); }
+  .choice.right { box-shadow: 0 5px 0 #1e8a3b; animation: bounce .6s; }
+  .choice.wrong { box-shadow: 0 5px 0 #c62828; animation: shake .45s; }
+  .hud { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .chip { background: #fff3d6; border: 2px solid #f29f05; border-radius: 999px; padding: 4px 14px; font-weight: 700; color: #7a4d00; }
+  .chip.hot { background: #ff7a1a; border-color: #c94f00; color: #1d1000; animation: bounce .6s; }
+  .mute { background: #fff; border-color: #b8cbe0; padding: 4px 12px; color: #1d2b3a; }
+  .track { position: relative; height: 54px; margin: 12px 0 8px; }
+  .road { position: absolute; left: 0; right: 0; bottom: 8px; height: 12px; background: #e3ecf5; border-radius: 8px; overflow: hidden; }
+  .fill { height: 100%; width: 0; background: linear-gradient(90deg, #4cc46a, #f6c32c); transition: width .5s; }
+  .hero, .chest { position: absolute; bottom: 8px; width: 40px; height: 40px; }
+  .hero { left: 0; transition: left .5s; z-index: 1; }
+  .chest { right: 0; }
+  .float { position: fixed; left: 50%; top: 38%; font-size: 3rem; font-weight: 800; color: #e06c00; text-shadow: 0 2px 0 #fff, 0 0 10px #fff; pointer-events: none; animation: rise 1s forwards; }
+  .confetti { position: fixed; width: 10px; height: 14px; pointer-events: none; animation: fly .9s ease-out forwards; }
+  .stars { display: flex; justify-content: center; gap: 8px; margin: 8px 0; }
+  .stars svg { width: 64px; height: 64px; fill: #dde5ee; stroke: #9fb2c8; }
+  .stars svg.on { fill: #ffc928; stroke: #c98a00; animation: pop .6s backwards; }
+  .stars svg.on:nth-child(2) { animation-delay: .25s; }
+  .stars svg.on:nth-child(3) { animation-delay: .5s; }
+  .stats { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.12); } }
+  @keyframes bounce { 40% { transform: scale(1.15); } }
+  @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+  @keyframes rise { from { transform: translate(-50%, 0) scale(.6); } to { transform: translate(-50%, -90px) scale(1.1); opacity: 0; } }
+  @keyframes fly { to { transform: translate(var(--x), var(--y)) rotate(540deg); opacity: 0; } }
+  fieldset { border: 0; padding: 0; margin: 24px 0 8px; min-width: 0; }
+  .banner { background: linear-gradient(135deg, #1766c2, #6a43c7); color: #fff; border-radius: 16px; padding: 22px 16px 14px; margin-bottom: 22px; }
+  .banner h1 { color: #fff; text-shadow: 0 4px 0 rgba(0, 0, 0, .28); font-size: clamp(1.6rem, 7vw, 2.5rem); }
+  .banner p { margin: 4px 0 12px; font-size: 1.15rem; }
+  .tiles { display: flex; justify-content: center; gap: 12px; margin-bottom: 14px; }
+  .tiles span { width: 52px; height: 52px; line-height: 50px; font-size: 1.9rem; font-weight: 700; color: #1d2b3a; background: #ffe08a; border-radius: 12px; box-shadow: 0 5px 0 #b98200; animation: bob 2.4s ease-in-out infinite; }
+  .tiles span:nth-child(2) { background: #b8f0c4; box-shadow: 0 5px 0 #2f8a47; animation-delay: .3s; }
+  .tiles span:nth-child(3) { background: #ffc4d0; box-shadow: 0 5px 0 #b8405a; animation-delay: .6s; }
+  .tiles span:nth-child(4) { background: #bfe3ff; box-shadow: 0 5px 0 #2a6fa8; animation-delay: .9s; }
+  .facts { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+  .facts li { margin: 0; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: .95rem; }
+  .step { display: block; width: 100%; padding: 0; margin-bottom: 12px; font-size: 1.2rem; font-weight: 700; text-align: center; }
+  .step b { display: inline-block; width: 30px; height: 30px; line-height: 30px; margin-right: 8px; border-radius: 50%; background: #f29f05; color: #231500; font-size: 1rem; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .card { --accent: #1766c2; --tint: #eaf4ff; position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px 12px; border: 3px solid #d5e0ec; border-radius: 16px; cursor: pointer; transition: transform .15s; }
+  .card.c2 { --accent: #1e7a37; --tint: #e6f7ea; }
+  .card.c3 { --accent: #6a43c7; --tint: #f1ebff; }
+  .card:hover { transform: translateY(-4px); }
+  .card input { position: absolute; opacity: 0; }
+  .card svg { width: 44px; height: 44px; color: var(--accent); }
+  .card span { font-size: .95rem; line-height: 1.4; color: #4a5f77; }
+  .card small { margin-top: auto; padding: 0 10px; border-radius: 999px; background: #eef2f6; color: #4a5f77; }
+  .card:has(input:checked) { border-color: var(--accent); background: var(--tint); box-shadow: 0 6px 0 var(--accent); }
+  .card:has(input:focus-visible) { outline: 3px solid #f29f05; outline-offset: 3px; }
+  .start-button { width: 100%; max-width: 360px; padding: 16px; font-size: 1.5rem; }
+  @keyframes bob { 50% { transform: translateY(-7px) rotate(4deg); } }
+  @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+  .board { position: relative; width: 260px; height: 260px; margin: 0 auto; border: 3px solid #1766c2; border-radius: 12px; background: #fffdf5; touch-action: none; user-select: none; }
+  .board > * { position: absolute; top: 0; left: 0; width: 260px; height: 260px; }
+  #pad { cursor: crosshair; }
+  #writing p { margin: 8px 0; line-height: 1.5; }
+  .secondary { background: #fff; border-color: #b8cbe0; padding: 8px 18px; color: #1d2b3a; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { animation: none !important; transition: none !important; }
+    .float, .confetti { display: none; }
+  }
+  @media (max-width: 480px) {
+    main { padding: 20px 16px; }
+    .choices { grid-template-columns: repeat(2, 1fr); }
+    .sentence p { font-size: 1.35rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section id="start" class="center">
+    <div class="banner">
+      <div class="tiles" aria-hidden="true"><span>晴</span><span>情</span><span>請</span><span>蜻</span></div>
+      <h1>形近字尋寶大冒險</h1>
+      <p>認清形近字，一步步走向寶箱！</p>
+      <ul class="facts"><li>32 題挑戰</li><li>隨機出題</li><li>連勝加分</li></ul>
+    </div>
+    <form id="nameForm">
+      <div class="step"><label for="name"><b>1</b>請輸入你的姓名</label></div>
+      <input type="text" id="name" maxlength="20" autocomplete="off" placeholder="姓名" required>
+      <p id="nameError" class="note" hidden>請先輸入姓名。</p>
+      <fieldset>
+        <legend class="step"><b>2</b>請選擇玩法</legend>
+        <div class="cards">
+          <label class="card c1">
+            <input type="radio" name="mode" value="choice" checked>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="m13.500 17 2.500 2.500 4.500-5"/></svg>
+            <strong>選擇模式</strong>
+            <span>四選一，選出正確的字</span>
+            <small>可離線遊玩</small>
+          </label>
+          <label class="card c2">
+            <input type="radio" name="mode" value="trace">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8a2.100 2.100 0 0 0-3-3L5 16z"/><path d="M13 20h2m3 0h2"/></svg>
+            <strong>第一級：描紅</strong>
+            <span>認識詞語，描寫部首</span>
+            <small>需要上網</small>
+          </label>
+          <label class="card c3">
+            <input type="radio" name="mode" value="write">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.700 5.600 6.100.800-4.500 4.300 1.100 6.100L12 16.900l-5.400 2.900 1.100-6.100-4.500-4.300 6.100-.800z"/></svg>
+            <strong>第二級：默寫</strong>
+            <span>看句子，寫出部首</span>
+            <small>需要上網</small>
+          </label>
+        </div>
+      </fieldset>
+      <p id="modeError" class="note" hidden>書寫級別未能載入，請檢查網絡後重新整理頁面，或改用選擇模式。</p>
+      <div class="row">
+        <label for="lang">朗讀語言：</label>
+        <select id="lang">
+          <option value="zh-HK">廣東話</option>
+          <option value="zh-TW">普通話</option>
+        </select>
+      </div>
+      <p id="recordNotice" hidden>完成遊戲後，你的姓名及作答結果會傳送給老師。</p>
+      <button type="submit" class="primary start-button">開始遊戲</button>
+    </form>
+  </section>
+
+  <section id="game" hidden>
+    <div class="bar">
+      <span id="player"></span>
+      <span id="count"></span>
+      <span id="scoreNow"></span>
+    </div>
+    <div class="hud">
+      <span id="points" class="chip"></span>
+      <span id="streak" class="chip"></span>
+      <button type="button" id="mute" class="mute" aria-pressed="false">音效：開</button>
+    </div>
+    <div class="track" id="progress" role="progressbar" aria-label="進度" aria-valuemin="0" aria-valuemax="32">
+      <div class="road"><div id="fill" class="fill"></div></div>
+      <svg id="hero" class="hero" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="17" fill="#ffd23f" stroke="#a66b00" stroke-width="2"/>
+        <circle cx="14" cy="16" r="2.5" fill="#3a2500"/><circle cx="26" cy="16" r="2.5" fill="#3a2500"/>
+        <path d="M12 24q8 9 16 0" fill="none" stroke="#3a2500" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <svg class="chest" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M5 18q0-11 15-11t15 11z" fill="#b5651d" stroke="#5c3000" stroke-width="2"/>
+        <rect x="5" y="18" width="30" height="18" rx="2" fill="#d98a3d" stroke="#5c3000" stroke-width="2"/>
+        <rect x="16" y="15" width="8" height="10" rx="2" fill="#ffd23f" stroke="#5c3000" stroke-width="2"/>
+      </svg>
+    </div>
+    <p id="instruction" class="center"></p>
+    <div id="choices" class="choices"></div>
+    <div id="writing" class="center" hidden>
+      <p id="wordInfo"></p>
+      <div class="board">
+        <svg id="guide" viewBox="0 0 260 260" aria-hidden="true"></svg>
+        <div id="pad" aria-label="書寫區"></div>
+      </div>
+      <p id="writeStatus" role="status"></p>
+      <button type="button" id="retry" class="secondary" hidden>重新載入</button>
+      <button type="button" id="giveUp" class="secondary">不會寫，看答案</button>
+    </div>
+    <div class="sentence">
+      <p id="sentence"></p>
+      <button type="button" id="speak" class="speak" aria-label="聆聽句子" title="聆聽句子">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+          <path d="M19 5a10 10 0 0 1 0 14"/>
+        </svg>
+      </button>
+    </div>
+    <p id="speechNote" class="note" hidden></p>
+    <div id="feedback" class="feedback" role="status" hidden></div>
+    <div class="row center"><button type="button" id="next" class="primary" hidden></button></div>
+  </section>
+
+  <section id="end" hidden>
+    <h2 id="endTitle"></h2>
+    <div id="stars" class="stars" role="img"></div>
+    <p class="center">正確數目</p>
+    <div id="finalScore" class="score"></div>
+    <div class="stats">
+      <span id="finalPoints" class="chip"></span>
+      <span id="finalStreak" class="chip"></span>
+      <span id="rank" class="chip"></span>
+    </div>
+    <p id="endMessage" class="center"></p>
+    <p id="sendStatus" class="center" role="status"></p>
+    <div class="center"><button type="button" id="resend" class="secondary" hidden>重新傳送成績</button></div>
+    <div id="review" hidden>
+      <h2>需要溫習的題目</h2>
+      <ol id="wrongList"></ol>
+    </div>
+    <div class="row center"><button type="button" id="nextLevel" class="primary" hidden>進入第二級：默寫</button></div>
+    <div class="row center"><button type="button" id="restart" class="primary">再玩一次</button></div>
+  </section>
+</main>
+
+<script async src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.3/dist/hanzi-writer.min.js"></script>
+<script>
+// 老師設定：貼上 Google Apps Script 網頁應用程式網址（以 /exec 結尾）。留空則不傳送成績。
+const RECORD_URL = "";
+</script>
+<script>
+// 每組四個形近字。每項：[目標字, 詞語, 句子]
+const GROUPS = [
+  [["披","披肩","媽媽在旗袍外搭了一件優雅的蕾絲披肩，顯得高貴大方。"],
+   ["波","波浪","微風吹過湖面，泛起一圈圈金色陽光的波浪。"],
+   ["破","破壞","我們應該好好愛護大自然，不該隨意破壞森林的生態環境。"],
+   ["被","被動","在學習上我們必須主動思考，不能總是消極被動地等待老師給答案。"]],
+  [["時","時間","時間猶如白駒過隙，轉眼間我們就要從小學畢業了。"],
+   ["持","持續","這場大雨已經持續下了三天三夜，導致部分低窪地區出現淹水。"],
+   ["詩","詩歌","這首詩歌字裡行間充滿了對故鄉的思念，讀來令人動容。"],
+   ["侍","侍衛","城堡門口站著兩名身穿盔甲、手持長矛的侍衛，神情十分威武。"]],
+  [["販","販賣","這家店專門販賣充滿香港懷舊特色的小玩具，吸引許多遊客駐足。"],
+   ["板","木板","這座古老木橋的木板已經有些腐爛，走在上面會發出嘎吱嘎吱的響聲。"],
+   ["版","出版","這家出版社最近出版了一系列適合青少年閱讀的科幻冒險小說。"],
+   ["飯","吃飯","媽媽常叮囑我們，吃飯時不要一邊看電視，這樣會影響消化。"]],
+  [["跑","跑步","每天傍晚，爸爸都會去海濱長廊跑步來鍛鍊身體。"],
+   ["炮","炮火","那部歷史電影逼真地還原了戰場上炮火連天、硝煙四起的驚險場面。"],
+   ["泡","泡沫","肥皂水在陽光下化作無數個五彩斑斕的泡沫，隨風飄向空中。"],
+   ["胞","細胞","科學家透過顯微鏡，仔細觀察植物細胞的結構與分裂過程。"]],
+  [["請","邀請","我今天收到了同學的邀請，準備週末去參加他的生日派對。"],
+   ["情","情感","畢業典禮上，班長用真摯的情感朗讀了感謝老師的致詞。"],
+   ["晴","晴天","連續幾天的陰雨過後，今天終於迎來了萬里無雲的晴天。"],
+   ["蜻","蜻蜓","幾隻蜻蜓在荷花池上輕巧地點水，點綴著夏日的午後。"]],
+  [["碼","碼頭","傍晚的維多利亞港碼頭燈火通明，渡輪在波光粼粼的海面上穿梭。"],
+   ["瑪","瑪瑙","這條手鍊上鑲嵌著一顆紅瑪瑙，色澤圓潤，十分引人注目。"],
+   ["螞","螞蟻","成群結隊的螞蟻正在齊心協力地把地上的餅乾屑搬回蟻巢。"],
+   ["罵","責罵","面對老師的責罵，小明羞愧地低下頭，並決心改正錯誤。"]],
+  [["粉","河粉","這家茶餐廳的乾炒牛河味道濃郁、河粉爽滑，是店裡的招牌菜。"],
+   ["份","份量","這家餐廳的便當不僅價格便宜，而且份量十足，深受上班族歡迎。"],
+   ["紛","紛爭","鄰居之間應該互相體諒，才能避免因小事而引發紛爭。"],
+   ["吩","吩咐","班長按照老師的吩咐，把今天做好的壁報張貼在教室後方。"]],
+  [["洋","洋人","香港是一個國際大都市，街上常能看見來自世界各地的洋人。"],
+   ["詳","詳情","關於這次學校旅行的活動詳情，請大家仔細閱讀通告上的說明。"],
+   ["祥","慈祥","外婆摸著我的頭，臉上露出了慈祥而溫暖的笑容。"],
+   ["氧","氧氣","高山上空氣稀薄，登山客通常需要攜帶氧氣瓶以備不時之需。"]]
+];
+
+const QUESTIONS = GROUPS.flatMap((group, g) =>
+  group.map(([answer, word, sentence]) => ({ g, answer, word, sentence, options: group.map(x => x[0]) }))
+);
+const PRAISE = ["答對了！你真棒！", "答對了！非常好！", "答對了！觀察力真強！", "答對了！繼續努力！", "答對了！太厲害了！"];
+
+const $ = id => document.getElementById(id);
+let playerName = "", queue = [], index = 0, score = 0, wrong = [];
+let points = 0, streak = 0, bestStreak = 0, muted = false, audio = null;
+let mode = "choice", writer = null, attempt = 0;
+let answerLog = [], startedAt = 0, sending = false;
+
+const MODE_NAMES = { choice: "選擇模式", trace: "第一級：描紅", write: "第二級：默寫" };
+const PENDING_KEY = "xingjinzi-pending";
+let pending = [];
+try { pending = JSON.parse(localStorage.getItem(PENDING_KEY)) || []; } catch (error) { pending = []; }
+
+// 未成功傳送的紀錄保存在瀏覽器，下次開啟時再試
+function savePending() {
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify(pending)); } catch (error) { /* 無法儲存時仍保留於記憶體 */ }
+}
+
+async function sendPending() {
+  if (!RECORD_URL || sending) return;
+  sending = true;
+  $("resend").hidden = true;
+  if (pending.length) $("sendStatus").textContent = "正在傳送成績給老師……";
+  try {
+    while (pending.length) {
+      // 以純文字傳送，避免瀏覽器預檢請求
+      const response = await fetch(RECORD_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(pending[0]),
+        signal: AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined
+      });
+      const result = await response.json();
+      if (!result.ok) throw new Error(result.error);
+      pending.shift();
+      savePending();
+      $("sendStatus").textContent = "成績已傳送給老師。";
+    }
+  } catch (error) {
+    console.warn("傳送成績失敗", error);
+    $("sendStatus").textContent = "成績未能傳送。請檢查網絡後按「重新傳送成績」，或告訴老師。";
+    $("resend").hidden = false;
+  }
+  sending = false;
+}
+
+function recordGame() {
+  if (!RECORD_URL) return;
+  pending.push({
+    id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10),
+    name: playerName, mode: MODE_NAMES[mode], score, total: queue.length, points, bestStreak,
+    seconds: Math.round((Date.now() - startedAt) / 1000),
+    answers: answerLog
+  });
+  savePending();
+  sendPending();
+}
+
+// 部首資料：[部首名稱, 意思提示]
+const RADICALS = {
+  "披":["手部","多與手的動作有關"], "波":["水部","多與水有關"], "破":["石部","多與石頭有關"], "被":["衣部","多與衣物有關"],
+  "時":["日部","多與太陽、時間有關"], "持":["手部","多與手的動作有關"], "詩":["言部","多與說話、語言有關"], "侍":["人部","多與人有關"],
+  "販":["貝部","多與金錢、買賣有關"], "板":["木部","多與樹木、木製品有關"], "版":["片部","多與木片、版片有關"], "飯":["食部","多與食物有關"],
+  "跑":["足部","多與腳的動作有關"], "炮":["火部","多與火有關"], "泡":["水部","多與水有關"], "胞":["肉部","多與身體有關"],
+  "請":["言部","多與說話、語言有關"], "情":["心部","多與心情、感受有關"], "晴":["日部","多與太陽、天氣有關"], "蜻":["虫部","多與昆蟲、小動物有關"],
+  "碼":["石部","多與石頭有關"], "瑪":["玉部","多與玉石、寶石有關"], "螞":["虫部","多與昆蟲、小動物有關"], "罵":["网部","寫在字的上面時作「罒」"],
+  "粉":["米部","多與米、糧食有關"], "份":["人部","多與人有關"], "紛":["糸部","多與絲線有關"], "吩":["口部","多與嘴巴、說話有關"],
+  "洋":["水部","多與水有關"], "詳":["言部","多與說話、語言有關"], "祥":["示部","多與祭祀、福氣有關"], "氧":["气部","多與氣體有關"]
+};
+const DATA_URL = "https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/";
+// 部首不在左邊的字
+const PART_NAMES = { "罵": "上面", "氧": "外面" };
+const dataCache = new Map();
+
+async function fetchChar(ch) {
+  if (!dataCache.has(ch)) {
+    const response = await fetch(DATA_URL + encodeURIComponent(ch) + ".json");
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    dataCache.set(ch, await response.json());
+  }
+  return dataCache.get(ch);
+}
+
+// 原始資料中「螞」第 6 筆（點）方向錯誤，改用「蜻」虫部的點並移到合適位置
+async function loadChar(ch) {
+  const data = await fetchChar(ch);
+  if (ch !== "螞" || data.fixed) return data;
+  const source = await fetchChar("蜻");
+  const dx = 34, dy = 62;
+  let n = 0;
+  data.strokes[5] = source.strokes[5].replace(/-?\d+(\.\d+)?/g, v => Number(v) + (n++ % 2 ? dy : dx));
+  data.medians[5] = source.medians[5].map(([x, y]) => [x + dx, y + dy]);
+  data.fixed = true;
+  return data;
+}
+
+// 畫出米字格及指定筆畫；colour(i) 傳回 null 代表不顯示該筆
+function drawGuide(data, colour) {
+  const NS = "http://www.w3.org/2000/svg";
+  const make = (tag, attrs) => {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+  const grid = make("path", { d: "M130 0V260M0 130H260M0 0L260 260M260 0L0 260", stroke: "#e8c9a0", "stroke-dasharray": "6 6", fill: "none" });
+  const group = make("g", {});
+  if (data) {
+    group.setAttribute("transform", HanziWriter.getScalingTransform(260, 260, 14).transform);
+    data.strokes.forEach((d, i) => { if (colour(i)) group.append(make("path", { d, fill: colour(i) })); });
+  }
+  $("guide").replaceChildren(grid, group);
+}
+
+function clearWriter() {
+  attempt++;
+  if (writer) writer.cancelQuiz();
+  writer = null;
+  $("pad").replaceChildren();
+}
+
+async function setupWriting() {
+  clearWriter();
+  const mine = attempt, q = queue[index], tracing = mode === "trace";
+  const part = PART_NAMES[q.answer] || "左邊";
+  const [radical, meaning] = RADICALS[q.answer];
+  $("wordInfo").textContent = tracing ? `詞語：${q.word}　「${q.answer}」屬${radical}，${meaning}。` : "";
+  drawGuide(null);
+  $("retry").hidden = true;
+  $("giveUp").hidden = tracing;
+  $("writeStatus").textContent = "載入中……";
+  let data;
+  try {
+    data = await loadChar(q.answer);
+  } catch (error) {
+    if (mine !== attempt) return;
+    $("writeStatus").textContent = "字形資料未能載入，請檢查網絡。";
+    $("retry").hidden = false;
+    return;
+  }
+  if (mine !== attempt) return;
+  // 資料中的部首筆畫排在最前，正是學生需要書寫的部分
+  const count = data.radStrokes.length;
+  drawGuide(data, i => i >= count ? "#1d2b3a" : null);
+  $("writeStatus").textContent = tracing
+    ? `請沿着淺色筆畫描寫${part}部分（${count} 筆）。`
+    : `請在方格內寫出${part}部分（${count} 筆）。`;
+  writer = HanziWriter.create("pad", q.answer, {
+    width: 260, height: 260, padding: 14,
+    showCharacter: false, showOutline: tracing, outlineColor: "#c9d3df",
+    strokeColor: "#1766c2", drawingColor: "#f29f05", drawingWidth: 18,
+    charDataLoader: (ch, done) => done({ strokes: data.strokes.slice(0, count), medians: data.medians.slice(0, count) })
+  });
+  writer.quiz({
+    // 學生畫任何一筆，都會自動補上下一個正確筆畫
+    markStrokeCorrectAfterMisses: 1,
+    showHintAfterMisses: false,
+    onCorrectStroke: info => {
+      $("writeStatus").textContent = info.strokesRemaining ? `很好！還有 ${info.strokesRemaining} 筆。` : "完成！";
+    },
+    onComplete: () => setTimeout(() => {
+      if (mine === attempt) answer(true);
+    }, 600)
+  });
+}
+
+// 作答後在方格顯示完整的字，部首以綠色標示
+function revealCharacter() {
+  const data = dataCache.get(queue[index].answer);
+  clearWriter();
+  if (data) drawGuide(data, i => i < data.radStrokes.length ? "#1e8a3b" : "#1d2b3a");
+  $("writeStatus").textContent = "";
+  $("retry").hidden = true;
+  $("giveUp").hidden = true;
+}
+
+// 以 Web Audio 產生音效，無需任何聲音檔案
+function playNotes(notes, type = "triangle", gap = 0.09) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (muted || !Ctx) return;
+  audio = audio || new Ctx();
+  audio.resume();
+  notes.forEach((freq, i) => {
+    const t = audio.currentTime + i * gap;
+    const osc = audio.createOscillator(), vol = audio.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    vol.gain.setValueAtTime(0.15, t);
+    vol.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+    osc.connect(vol).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + 0.26);
+  });
+}
+
+function temporary(className, ms) {
+  const el = document.createElement("div");
+  el.className = className;
+  el.setAttribute("aria-hidden", "true");
+  document.body.append(el);
+  setTimeout(() => el.remove(), ms);
+  return el;
+}
+
+function confetti(count) {
+  const colours = ["#ff5d73", "#ffc928", "#4cc46a", "#3d9bff", "#a56bff"];
+  for (let i = 0; i < count; i++) {
+    const el = temporary("confetti", 950);
+    el.style.left = "50%";
+    el.style.top = "45%";
+    el.style.background = colours[i % colours.length];
+    el.style.setProperty("--x", (Math.random() - 0.5) * 600 + "px");
+    el.style.setProperty("--y", (Math.random() - 0.65) * 500 + "px");
+  }
+}
+
+function updateHud(done) {
+  $("scoreNow").textContent = "答對：" + score;
+  $("points").textContent = "分數：" + points;
+  $("streak").textContent = "連續答對：" + streak;
+  $("streak").classList.toggle("hot", streak >= 3);
+  const ratio = done / queue.length;
+  $("fill").style.width = ratio * 100 + "%";
+  $("hero").style.left = `calc((100% - 80px) * ${ratio})`;
+  $("progress").setAttribute("aria-valuenow", done);
+}
+
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// 打亂題目次序，並避免同一組的題目連續出現
+function mixedQuestions() {
+  let list;
+  do { list = shuffle(QUESTIONS); }
+  while (list.some((q, i) => i > 0 && q.g === list[i - 1].g));
+  return list;
+}
+
+function show(id) {
+  for (const s of ["start", "game", "end"]) $(s).hidden = s !== id;
+  window.scrollTo(0, 0);
+}
+
+function stopSpeech() {
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+}
+
+function findVoice(lang) {
+  const voices = speechSynthesis.getVoices();
+  const norm = v => v.lang.replace("_", "-").toLowerCase();
+  const wanted = lang === "zh-HK" ? ["zh-hk", "yue-hk"] : ["zh-tw", "zh-cn"];
+  for (const w of wanted) {
+    const found = voices.find(v => norm(v) === w);
+    if (found) return found;
+  }
+  return null;
+}
+
+function speak() {
+  const note = $("speechNote");
+  note.hidden = true;
+  if (!("speechSynthesis" in window)) {
+    note.textContent = "此瀏覽器不支援朗讀功能，請使用 Chrome、Edge 或 Safari。";
+    note.hidden = false;
+    return;
+  }
+  stopSpeech();
+  const lang = $("lang").value;
+  const u = new SpeechSynthesisUtterance(queue[index].sentence);
+  u.lang = lang;
+  u.rate = 0.85;
+  const voice = findVoice(lang);
+  if (voice) u.voice = voice;
+  else if (speechSynthesis.getVoices().length) {
+    note.textContent = "此裝置可能未安裝" + (lang === "zh-HK" ? "廣東話" : "普通話") + "語音，如沒有聲音，請在系統設定中下載中文語音。";
+    note.hidden = false;
+  }
+  speechSynthesis.speak(u);
+}
+
+function renderQuestion() {
+  const q = queue[index];
+  $("player").textContent = "姓名：" + playerName;
+  $("count").textContent = `第 ${index + 1} / ${queue.length} 題`;
+  updateHud(index);
+
+  // 句子中所有目標字都會留空，避免洩露答案
+  const p = $("sentence");
+  p.textContent = "";
+  q.sentence.split(q.answer).forEach((part, i) => {
+    if (i > 0) {
+      const blank = document.createElement("span");
+      blank.className = "blank";
+      blank.textContent = mode === "trace" ? q.answer : "(　　)";
+      p.append(blank);
+    }
+    p.append(part);
+  });
+
+  const writing = mode !== "choice";
+  $("choices").hidden = writing;
+  $("writing").hidden = !writing;
+  const given = PART_NAMES[q.answer] ? "部分字形" : "右邊部分";
+  $("instruction").textContent =
+    mode === "trace" ? "第一級：認識詞語，沿着淺色筆畫描紅。" :
+    mode === "write" ? `第二級：${given}已提供，請根據句子默寫欠缺部分。` :
+    "請選擇正確字放於(　　)內，成為完整句子。";
+  if (writing) setupWriting();
+
+  $("choices").replaceChildren(...(writing ? [] : shuffle(q.options)).map(ch => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.textContent = ch;
+    b.addEventListener("click", () => answer(ch === q.answer, ch));
+    return b;
+  }));
+
+  $("feedback").hidden = true;
+  $("next").hidden = true;
+  $("speechNote").hidden = true;
+}
+
+function answer(correct, choice) {
+  const q = queue[index];
+  if (correct) score++; else wrong.push({ q, choice });
+  answerLog.push({ word: q.word, char: q.answer, correct, choice: choice || "" });
+  if (mode !== "choice") revealCharacter();
+
+  for (const b of $("choices").children) {
+    b.disabled = true;
+    if (b.textContent === q.answer) b.classList.add("right");
+    else if (b.textContent === choice) b.classList.add("wrong");
+  }
+  for (const blank of $("sentence").querySelectorAll(".blank")) blank.textContent = q.answer;
+
+  // 每題 10 分；連續答對每多一題加 2 分，最多加 10 分
+  let gained = 0;
+  if (correct) {
+    streak++;
+    bestStreak = Math.max(bestStreak, streak);
+    gained = 10 + Math.min(streak - 1, 5) * 2;
+    points += gained;
+    playNotes(streak >= 3 ? [523, 659, 784, 1047] : [523, 659, 784]);
+    confetti(streak >= 3 ? 60 : 25);
+    temporary("float", 1000).textContent = "+" + gained;
+  } else {
+    streak = 0;
+    playNotes([300, 220], "sine", 0.18);
+  }
+
+  const f = $("feedback");
+  f.className = "feedback " + (correct ? "good" : "bad");
+  f.textContent = correct
+    ? PRAISE[Math.floor(Math.random() * PRAISE.length)] + `獲得 ${gained} 分` + (streak >= 3 ? `，${streak} 連勝！` : "。")
+    : `答錯了。正確答案是「${q.answer}」（${q.word}）。`;
+  f.hidden = false;
+
+  updateHud(index + 1);
+  const next = $("next");
+  next.textContent = index + 1 < queue.length ? "下一題" : "查看成績";
+  next.hidden = false;
+  next.focus();
+}
+
+function finish() {
+  const total = queue.length;
+  $("endTitle").textContent = playerName + "，你完成了！";
+  $("finalScore").textContent = `${score} / ${total}`;
+  $("endMessage").textContent =
+    score === total ? "全部答對，太出色了！" :
+    score >= 24 ? "表現很好，繼續努力！" :
+    score >= 16 ? "做得不錯，再練習一下會更好！" :
+    "不要氣餒，溫習後再試一次！";
+  $("review").hidden = wrong.length === 0;
+  $("wrongList").replaceChildren(...wrong.map(({ q, choice }) => {
+    const li = document.createElement("li");
+    li.textContent = `${q.sentence}（正確答案：${q.answer}；${mode === "choice" ? "你的答案" : "書寫情況"}：${choice}）`;
+    return li;
+  }));
+  const stars = score >= 28 ? 3 : score >= 20 ? 2 : score >= 10 ? 1 : 0;
+  const starPath = '<path d="M12 2l3 6.5 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.100l1.400-7L2 9.300l7-.8z"/>';
+  $("stars").innerHTML = [0, 1, 2].map(i =>
+    `<svg viewBox="0 0 24 24" class="${i < stars ? "on" : ""}">${starPath}</svg>`).join("");
+  $("stars").setAttribute("aria-label", `獲得 ${stars} 顆星`);
+  $("finalPoints").textContent = "總分：" + points;
+  $("finalStreak").textContent = "最高連勝：" + bestStreak;
+  $("rank").textContent = "稱號：" + ["見習探險員", "文字探險家", "識字高手", "形近字大師"][stars];
+  $("nextLevel").hidden = mode !== "trace";
+  show("end");
+  recordGame();
+  playNotes([523, 659, 784, 1047, 784, 1047], "triangle", 0.15);
+  if (stars) confetti(40 * stars);
+}
+
+function startGame() {
+  queue = mixedQuestions();
+  index = 0; score = 0; wrong = [];
+  points = 0; streak = 0; bestStreak = 0;
+  answerLog = []; startedAt = Date.now();
+  $("sendStatus").textContent = "";
+  show("game");
+  renderQuestion();
+}
+
+$("nameForm").addEventListener("submit", e => {
+  e.preventDefault();
+  playerName = $("name").value.trim();
+  $("nameError").hidden = playerName !== "";
+  if (!playerName) return;
+  mode = document.querySelector("input[name=mode]:checked").value;
+  const unavailable = mode !== "choice" && !window.HanziWriter;
+  $("modeError").hidden = !unavailable;
+  if (!unavailable) {
+    playNotes([523]); // iPad 需在點按時啟動音效
+    startGame();
+  }
+});
+$("speak").addEventListener("click", speak);
+$("resend").addEventListener("click", sendPending);
+$("recordNotice").hidden = !RECORD_URL;
+sendPending();
+$("giveUp").addEventListener("click", () => answer(false, "未有完成"));
+$("retry").addEventListener("click", setupWriting);
+$("nextLevel").addEventListener("click", () => {
+  stopSpeech();
+  mode = "write";
+  document.querySelector("input[value=write]").checked = true;
+  startGame();
+});
+$("mute").addEventListener("click", () => {
+  muted = !muted;
+  $("mute").textContent = "音效：" + (muted ? "關" : "開");
+  $("mute").setAttribute("aria-pressed", muted);
+});
+$("next").addEventListener("click", () => {
+  stopSpeech();
+  index++;
+  if (index < queue.length) renderQuestion(); else finish();
+});
+$("restart").addEventListener("click", () => {
+  stopSpeech();
+  $("name").value = "";
+  show("start");
+  $("name").focus();
+});
+// 預先載入語音清單
+if ("speechSynthesis" in window) speechSynthesis.getVoices();
+</script>
+</body>
+</html>
